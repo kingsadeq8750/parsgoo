@@ -1,7 +1,10 @@
 import os
+import re
+import gc
 import uuid
 import wave
 import tempfile
+import threading
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 AUDIO_DIR = os.getenv("AUDIO_DIR") or os.path.join(tempfile.gettempdir(), "parsgoo_audio")
@@ -11,37 +14,79 @@ MODELS = {
     "female": os.getenv("FEMALE_MODEL_PATH", os.path.join(BASE_DIR, "models", "fa_IR-mana-medium.onnx")),
 }
 
-_voices = {}
+_voice = None
+_voice_name = None
+_lock = threading.Lock()
+
 
 def _get_voice(voice_name: str):
-    if voice_name not in _voices:
+    global _voice, _voice_name
+    with _lock:
+        if _voice is not None and _voice_name == voice_name:
+            return _voice
+        _voice = None
+        _voice_name = None
+        gc.collect()
+
         from piper_tts import PiperVoice
         path = MODELS.get(voice_name)
         if not path or not os.path.exists(path):
             raise RuntimeError(f"مدل {voice_name} پیدا نشد: {path}")
-        _voices[voice_name] = PiperVoice.load(path)
-    return _voices[voice_name]
+        _voice = PiperVoice.load(path)
+        _voice_name = voice_name
+        return _voice
 
-def _split_text(text: str, max_len: int = 250) -> list:
+
+_SENTENCE_END = re.compile(r'(?<=[.!?؟۔])\s+')
+
+
+def _split_text(text: str, max_len: int = 200) -> list:
     if len(text) <= max_len:
         return [text]
-    parts = []
-    while len(text) > max_len:
-        cut = -1
-        for sep in [". ", "! ", "? ", "؟ ", "، "]:
-            pos = text.rfind(sep, 0, max_len)
-            if pos > cut:
-                cut = pos + len(sep)
-        if cut <= 0:
-            pos = text.rfind(" ", 0, max_len)
-            cut = pos if pos > 0 else max_len
-        parts.append(text[:cut].strip())
-        text = text[cut:].strip()
-    if text:
-        parts.append(text)
-    return parts
 
-def synthesize(text: str, voice: str = "male"):
+    sentences = [s.strip() for s in _SENTENCE_END.split(text) if s.strip()]
+    if not sentences:
+        sentences = [text]
+
+    # ادغام جمله‌های کوتاه تا نزدیک max_len
+    parts = []
+    current = ''
+    for s in sentences:
+        if not current:
+            current = s
+        elif len(current) + 1 + len(s) <= max_len:
+            current = current + ' ' + s
+        else:
+            parts.append(current)
+            current = s
+    if current:
+        parts.append(current)
+
+    # برش سخت هر بخش اضافه‌بلند
+    result = []
+    for p in parts:
+        if len(p) <= max_len:
+            result.append(p)
+            continue
+        while len(p) > max_len:
+            cut = -1
+            for sep in ['، ', ', ', '؛ ', ' ', '\n']:
+                pos = p.rfind(sep, 0, max_len)
+                if pos > cut:
+                    cut = pos + len(sep)
+            if cut <= 0:
+                cut = max_len
+            result.append(p[:cut].strip())
+            p = p[cut:].strip()
+        if p:
+            result.append(p)
+    return result
+
+
+def synthesize(text: str, voice: str = "male", speed: float = 1.0):
+    speed = max(0.5, min(2.0, float(speed)))
+    length_scale = max(0.55, min(2.5, 1.15 / speed))
+
     os.makedirs(AUDIO_DIR, exist_ok=True)
     audio_id = uuid.uuid4().hex
     wav_path = os.path.join(AUDIO_DIR, f"{audio_id}.wav")
@@ -51,7 +96,7 @@ def synthesize(text: str, voice: str = "male"):
     syn_config = None
     try:
         from piper_tts import SynthesisConfig
-        syn_config = SynthesisConfig(length_scale=1.15)
+        syn_config = SynthesisConfig(length_scale=length_scale)
     except Exception:
         syn_config = None
 
