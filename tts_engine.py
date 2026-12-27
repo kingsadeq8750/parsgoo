@@ -3,11 +3,12 @@ import uuid
 import wave
 import tempfile
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 AUDIO_DIR = os.getenv("AUDIO_DIR") or os.path.join(tempfile.gettempdir(), "parsgoo_audio")
 
 MODELS = {
-    "male": "/root/parsgoo/models/fa_IR-amir-medium.onnx",
-    "female": "/root/parsgoo/models/Mana-Persian-Piper/fa_IR-mana-medium.onnx",
+    "male": os.getenv("MALE_MODEL_PATH", os.path.join(BASE_DIR, "models", "fa_IR-amir-medium.onnx")),
+    "female": os.getenv("FEMALE_MODEL_PATH", os.path.join(BASE_DIR, "models", "fa_IR-mana-medium.onnx")),
 }
 
 _voices = {}
