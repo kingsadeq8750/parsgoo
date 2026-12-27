@@ -8,171 +8,192 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   :root {
-    --primary: #818cf8;
-    --primary-dark: #6366f1;
-    --purple: #a78bfa;
-    --bg: #0a0f1e;
-    --surface: #131a2e;
-    --surface2: #1a2338;
-    --border: rgba(148, 163, 184, 0.12);
-    --text: #f8fafc;
-    --muted: #94a3b8;
-    --success: #34d399;
-    --error: #f87171;
+    --primary:#818cf8; --primary-dark:#6366f1; --purple:#a78bfa;
+    --bg:#0a0f1e; --surface:#131a2e; --surface2:#1a2338;
+    --border:rgba(148,163,184,0.12); --text:#f8fafc; --muted:#94a3b8;
+    --success:#34d399; --error:#f87171;
   }
-  html, body { height: 100%; }
+  html,body { height:100%; }
   body {
-    font-family: 'Vazirmatn', Tahoma, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    min-height: 100vh;
-    padding: 24px 16px 40px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    overflow-x: hidden;
+    font-family:'Vazirmatn',Tahoma,sans-serif;
+    background:var(--bg); color:var(--text);
+    min-height:100vh; padding:24px 16px 40px;
+    display:flex; flex-direction:column; align-items:center; overflow-x:hidden;
   }
   body::before {
-    content: '';
-    position: fixed;
-    top: -30%;
-    right: -25%;
-    width: 550px;
-    height: 550px;
-    background: radial-gradient(circle, rgba(99, 102, 241, 0.28), transparent 70%);
-    pointer-events: none;
-    z-index: 0;
+    content:''; position:fixed; top:-30%; right:-25%;
+    width:550px; height:550px;
+    background:radial-gradient(circle, rgba(99,102,241,.28), transparent 70%);
+    pointer-events:none; z-index:0;
   }
   body::after {
-    content: '';
-    position: fixed;
-    bottom: -30%;
-    left: -25%;
-    width: 450px;
-    height: 450px;
-    background: radial-gradient(circle, rgba(167, 139, 250, 0.16), transparent 70%);
-    pointer-events: none;
-    z-index: 0;
+    content:''; position:fixed; bottom:-30%; left:-25%;
+    width:450px; height:450px;
+    background:radial-gradient(circle, rgba(167,139,250,.16), transparent 70%);
+    pointer-events:none; z-index:0;
   }
-  .container { width: 100%; max-width: 480px; position: relative; z-index: 1; }
-  header { text-align: center; margin-bottom: 28px; }
+  .container { width:100%; max-width:480px; position:relative; z-index:1; }
+  header { text-align:center; margin-bottom:24px; }
   .logo {
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 56px; height: 56px; border-radius: 16px;
-    background: linear-gradient(135deg, var(--primary-dark), var(--purple));
-    margin-bottom: 12px; box-shadow: 0 8px 24px rgba(99, 102, 241, 0.35);
+    display:inline-flex; align-items:center; justify-content:center;
+    width:56px; height:56px; border-radius:16px;
+    background:linear-gradient(135deg,var(--primary-dark),var(--purple));
+    margin-bottom:12px; box-shadow:0 8px 24px rgba(99,102,241,.35);
   }
-  .logo svg { width: 30px; height: 30px; }
+  .logo svg { width:30px; height:30px; }
   h1 {
-    font-size: 26px; font-weight: 800; letter-spacing: -0.02em;
-    margin-bottom: 6px;
-    background: linear-gradient(135deg, #fff 30%, var(--purple));
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    font-size:26px; font-weight:800; letter-spacing:-0.02em; margin-bottom:6px;
+    background:linear-gradient(135deg,#fff 30%,var(--purple));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
   }
-  .subtitle { color: var(--muted); font-size: 14px; }
+  .subtitle { color:var(--muted); font-size:14px; }
   .card {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: 20px; padding: 18px; margin-bottom: 14px;
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:20px; padding:18px; margin-bottom:14px;
   }
   .field-label {
-    display: block; font-size: 13px; font-weight: 600;
-    color: var(--muted); margin-bottom: 10px;
+    display:flex; align-items:center; justify-content:space-between;
+    font-size:13px; font-weight:600; color:var(--muted); margin-bottom:10px;
   }
-  .textarea-wrap { position: relative; }
+  .textarea-wrap { position:relative; }
   textarea {
-    width: 100%; min-height: 130px; padding: 14px 14px 34px 14px;
-    background: var(--surface2); border: 1px solid var(--border);
-    border-radius: 14px; color: var(--text); font-family: inherit;
-    font-size: 15px; line-height: 1.7; resize: vertical; outline: none;
-    transition: all 0.2s;
+    width:100%; min-height:130px; padding:14px 14px 34px 14px;
+    background:var(--surface2); border:1px solid var(--border);
+    border-radius:14px; color:var(--text); font-family:inherit;
+    font-size:15px; line-height:1.7; resize:vertical; outline:none; transition:all .2s;
   }
-  textarea:focus {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.15);
-  }
-  textarea::placeholder { color: #64748b; }
+  textarea:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(129,140,248,.15); }
+  textarea::placeholder { color:#64748b; }
   .counter {
-    position: absolute; bottom: 10px; left: 12px;
-    font-size: 11px; color: var(--muted);
-    background: var(--surface2); padding: 2px 8px;
-    border-radius: 6px; pointer-events: none;
+    position:absolute; bottom:10px; left:12px; font-size:11px; color:var(--muted);
+    background:var(--surface2); padding:2px 8px; border-radius:6px; pointer-events:none;
   }
-  .voice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .voice-card {
-    background: var(--surface2); border: 1.5px solid var(--border);
-    border-radius: 14px; padding: 16px 10px; cursor: pointer;
-    transition: all 0.2s; text-align: center; position: relative;
+  .clear-btn {
+    background:transparent; border:1px solid var(--border); color:var(--muted);
+    font-family:inherit; font-size:11px; padding:4px 10px; border-radius:8px; cursor:pointer;
+    transition:all .2s;
   }
-  .voice-card:active { transform: scale(0.97); }
-  .voice-card.active {
-    border-color: var(--primary);
-    background: linear-gradient(135deg, rgba(99, 102, 241, 0.18), rgba(167, 139, 250, 0.1));
-    box-shadow: 0 4px 16px rgba(99, 102, 241, 0.25);
+  .clear-btn:active { transform:scale(.96); color:var(--error); border-color:rgba(248,113,113,.4); }
+
+  .segmented {
+    display:flex; gap:8px; background:var(--surface2); padding:6px; border-radius:14px;
+    border:1px solid var(--border);
   }
-  .voice-card.active::after {
-    content: '✓'; position: absolute; top: 8px; left: 8px;
-    width: 18px; height: 18px; background: var(--primary); color: #fff;
-    border-radius: 50%; font-size: 11px; display: flex;
-    align-items: center; justify-content: center; font-weight: 700;
+  .seg-btn {
+    flex:1; display:flex; align-items:center; justify-content:center; gap:8px;
+    background:transparent; border:none; color:var(--muted);
+    font-family:inherit; font-size:14px; font-weight:600;
+    padding:12px 8px; border-radius:10px; cursor:pointer; transition:all .2s;
   }
-  .voice-icon { font-size: 30px; margin-bottom: 6px; display: block; }
-  .voice-name { font-size: 14px; font-weight: 700; color: var(--text); }
-  .voice-desc { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .seg-btn .ico { font-size:18px; }
+  .seg-btn.active {
+    background:linear-gradient(135deg,var(--primary-dark),var(--purple));
+    color:#fff; box-shadow:0 4px 14px rgba(99,102,241,.35);
+  }
+  .swap-btn {
+    display:flex; align-items:center; justify-content:center; gap:6px;
+    width:100%; margin-top:10px; padding:10px;
+    background:var(--surface2); border:1px dashed var(--border);
+    border-radius:12px; color:var(--muted); font-family:inherit;
+    font-size:12px; font-weight:600; cursor:pointer; transition:all .2s;
+  }
+  .swap-btn:active { transform:scale(.98); color:var(--primary); border-color:var(--primary); }
+
+  .speed-display {
+    display:flex; align-items:center; gap:8px;
+    font-size:20px; font-weight:800; color:var(--primary);
+    background:var(--surface2); padding:4px 12px; border-radius:10px;
+    min-width:76px; justify-content:center;
+  }
+  .slider-wrap { position:relative; margin-top:8px; }
+  input[type=range] {
+    -webkit-appearance:none; width:100%; height:8px; border-radius:8px;
+    background:linear-gradient(to left, var(--primary-dark), var(--purple));
+    outline:none; cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance:none; appearance:none;
+    width:26px; height:26px; border-radius:50%;
+    background:#fff; border:4px solid var(--primary);
+    box-shadow:0 2px 10px rgba(0,0,0,.3); cursor:grab;
+  }
+  input[type=range]::-moz-range-thumb {
+    width:26px; height:26px; border-radius:50%;
+    background:#fff; border:4px solid var(--primary);
+    box-shadow:0 2px 10px rgba(0,0,0,.3); cursor:grab;
+  }
+  .slider-labels {
+    display:flex; justify-content:space-between;
+    font-size:11px; color:var(--muted); margin-top:8px; padding:0 4px;
+  }
+  .preset-row { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+  .preset {
+    flex:1; min-width:70px; padding:9px 6px;
+    background:var(--surface2); border:1px solid var(--border);
+    border-radius:10px; color:var(--muted); font-family:inherit;
+    font-size:12px; font-weight:600; cursor:pointer; transition:all .2s;
+  }
+  .preset.active {
+    background:rgba(99,102,241,.2); border-color:var(--primary); color:var(--primary);
+  }
+  .preset:active { transform:scale(.96); }
+
   .btn {
-    width: 100%; padding: 16px; border: none; border-radius: 14px;
-    background: linear-gradient(135deg, var(--primary-dark), var(--purple));
-    color: #fff; font-family: inherit; font-size: 16px; font-weight: 700;
-    cursor: pointer; transition: all 0.2s;
-    display: flex; align-items: center; justify-content: center; gap: 8px;
-    box-shadow: 0 8px 24px rgba(99, 102, 241, 0.35);
+    width:100%; padding:16px; border:none; border-radius:14px;
+    background:linear-gradient(135deg,var(--primary-dark),var(--purple));
+    color:#fff; font-family:inherit; font-size:16px; font-weight:700;
+    cursor:pointer; transition:all .2s;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    box-shadow:0 8px 24px rgba(99,102,241,.35);
   }
-  .btn:active { transform: scale(0.98); }
-  .btn:disabled { opacity: 0.65; cursor: not-allowed; transform: none; }
-  .btn.loading svg { display: none; }
+  .btn:active { transform:scale(.98); }
+  .btn:disabled { opacity:.65; cursor:not-allowed; transform:none; }
+  .btn.loading svg { display:none; }
   .spinner {
-    width: 18px; height: 18px;
-    border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff;
-    border-radius: 50%; animation: spin 0.8s linear infinite;
-    display: none;
+    width:18px; height:18px; border:2px solid rgba(255,255,255,.3);
+    border-top-color:#fff; border-radius:50%;
+    animation:spin .8s linear infinite; display:none;
   }
-  .btn.loading .spinner { display: block; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .result { display: none; animation: slideUp 0.4s ease; }
-  .result.show { display: block; }
+  .btn.loading .spinner { display:block; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  .result { display:none; animation:slideUp .4s ease; }
+  .result.show { display:block; }
   @keyframes slideUp {
-    from { opacity: 0; transform: translateY(20px); }
-    to { opacity: 1; transform: translateY(0); }
+    from { opacity:0; transform:translateY(20px); }
+    to { opacity:1; transform:translateY(0); }
   }
   .result-header {
-    display: flex; align-items: center; gap: 8px;
-    margin-bottom: 12px; color: var(--success);
-    font-size: 14px; font-weight: 600;
+    display:flex; align-items:center; gap:8px;
+    margin-bottom:12px; color:var(--success);
+    font-size:14px; font-weight:600;
   }
   .result-header .dot {
-    width: 8px; height: 8px; background: var(--success);
-    border-radius: 50%; animation: pulse 2s infinite;
+    width:8px; height:8px; background:var(--success);
+    border-radius:50%; animation:pulse 2s infinite;
   }
-  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.5;} }
-  audio { width: 100%; height: 44px; border-radius: 12px; outline: none; }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.5;} }
+  audio { width:100%; height:44px; border-radius:12px; outline:none; }
   .download-btn {
-    display: flex; align-items: center; justify-content: center; gap: 8px;
-    margin-top: 12px; padding: 13px; background: var(--surface2);
-    border: 1px solid var(--border); border-radius: 12px;
-    color: var(--text); text-decoration: none; font-size: 14px;
-    font-weight: 600; transition: all 0.2s;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    margin-top:12px; padding:13px; background:var(--surface2);
+    border:1px solid var(--border); border-radius:12px;
+    color:var(--text); text-decoration:none; font-size:14px;
+    font-weight:600; transition:all .2s;
   }
-  .download-btn:active { transform: scale(0.98); background: var(--surface); }
+  .download-btn:active { transform:scale(.98); background:var(--surface); }
   .error {
-    display: none; padding: 14px; background: rgba(248, 113, 113, 0.1);
-    border: 1px solid rgba(248, 113, 113, 0.3); border-radius: 12px;
-    color: var(--error); font-size: 13px; margin-top: 12px; line-height: 1.7;
+    display:none; padding:14px; background:rgba(248,113,113,.1);
+    border:1px solid rgba(248,113,113,.3); border-radius:12px;
+    color:var(--error); font-size:13px; margin-top:12px; line-height:1.7;
+    word-break:break-word;
   }
-  .error.show { display: block; }
+  .error.show { display:block; }
   .info-note {
-    text-align: center; font-size: 12px; color: var(--muted);
-    margin-top: 22px; line-height: 1.8;
+    text-align:center; font-size:12px; color:var(--muted);
+    margin-top:22px; line-height:1.8;
   }
 </style>
 </head>
@@ -192,7 +213,10 @@
   </header>
 
   <div class="card">
-    <label class="field-label">متن خود را بنویسید</label>
+    <label class="field-label">
+      <span>متن خود را بنویسید</span>
+      <button class="clear-btn" onclick="clearText()">پاک کردن</button>
+    </label>
     <div class="textarea-wrap">
       <textarea id="text" maxlength="3000" placeholder="سلام! اینجا متن فارسی خودت را بنویس..."></textarea>
       <span class="counter" id="counter">۰ / ۳۰۰۰</span>
@@ -200,18 +224,34 @@
   </div>
 
   <div class="card">
-    <label class="field-label">انتخاب صدا</label>
-    <div class="voice-grid">
-      <div class="voice-card active" data-voice="male">
-        <span class="voice-icon">🧑‍🎤</span>
-        <div class="voice-name">مرد</div>
-        <div class="voice-desc">Amir</div>
+    <label class="field-label"><span>انتخاب صدا</span></label>
+    <div class="segmented">
+      <button class="seg-btn active" data-voice="male" onclick="setVoice('male')">
+        <span class="ico">🧑‍🎤</span><span>مرد</span>
+      </button>
+      <button class="seg-btn" data-voice="female" onclick="setVoice('female')">
+        <span class="ico">👩‍🎤</span><span>زن</span>
+      </button>
+    </div>
+    <button class="swap-btn" onclick="swapVoice()">🔁 جابه‌جایی سریع صدا</button>
+  </div>
+
+  <div class="card">
+    <label class="field-label">
+      <span>سرعت گفتار</span>
+      <span class="speed-display" id="speedDisplay">۱.۰×</span>
+    </label>
+    <div class="slider-wrap">
+      <input type="range" id="speed" min="0.5" max="2" step="0.1" value="1">
+      <div class="slider-labels">
+        <span>آهسته</span><span>طبیعی</span><span>سریع</span>
       </div>
-      <div class="voice-card" data-voice="female">
-        <span class="voice-icon">👩‍🎤</span>
-        <div class="voice-name">زن</div>
-        <div class="voice-desc">Mana</div>
-      </div>
+    </div>
+    <div class="preset-row">
+      <button class="preset" data-speed="0.7" onclick="setSpeed(0.7)">آهسته</button>
+      <button class="preset active" data-speed="1" onclick="setSpeed(1)">طبیعی</button>
+      <button class="preset" data-speed="1.3" onclick="setSpeed(1.3)">سریع</button>
+      <button class="preset" data-speed="1.6" onclick="setSpeed(1.6)">خیلی سریع</button>
     </div>
   </div>
 
@@ -231,7 +271,7 @@
       <span>صوت آماده شد <span id="duration"></span></span>
     </div>
     <audio id="player" controls></audio>
-    <a class="download-btn" id="download" download>
+    <a class="download-btn" id="download" download="parsgoo.wav">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
         <polyline points="7 10 12 15 17 10"></polyline>
@@ -259,7 +299,11 @@
   const download = document.getElementById('download');
   const errorEl = document.getElementById('error');
   const durationEl = document.getElementById('duration');
+  const speedEl = document.getElementById('speed');
+  const speedDisplay = document.getElementById('speedDisplay');
+
   let selectedVoice = 'male';
+  let currentObjectUrl = null;
 
   const faDigits = ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'];
   const toFa = n => String(n).replace(/\d/g, d => faDigits[d]);
@@ -269,13 +313,36 @@
   }
   textEl.addEventListener('input', updateCounter);
 
-  document.querySelectorAll('.voice-card').forEach(card => {
-    card.addEventListener('click', () => {
-      document.querySelectorAll('.voice-card').forEach(c => c.classList.remove('active'));
-      card.classList.add('active');
-      selectedVoice = card.dataset.voice;
+  function clearText() {
+    textEl.value = '';
+    updateCounter();
+    result.classList.remove('show');
+    errorEl.classList.remove('show');
+  }
+
+  function setVoice(v) {
+    selectedVoice = v;
+    document.querySelectorAll('.seg-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.voice === v);
     });
-  });
+  }
+  function swapVoice() {
+    setVoice(selectedVoice === 'male' ? 'female' : 'male');
+  }
+
+  function setSpeed(v) {
+    speedEl.value = v;
+    updateSpeedUI();
+  }
+  function updateSpeedUI() {
+    const v = parseFloat(speedEl.value);
+    speedDisplay.textContent = toFa(v.toFixed(1)) + '×';
+    document.querySelectorAll('.preset').forEach(p => {
+      p.classList.toggle('active', Math.abs(parseFloat(p.dataset.speed) - v) < 0.05);
+    });
+  }
+  speedEl.addEventListener('input', updateSpeedUI);
+  updateSpeedUI();
 
   function showError(msg) { errorEl.textContent = msg; errorEl.classList.add('show'); }
   function hideError() { errorEl.classList.remove('show'); }
@@ -285,6 +352,9 @@
     if (!text) { showError('لطفاً ابتدا متنی بنویسید.'); return; }
     hideError();
     result.classList.remove('show');
+
+    const speed = parseFloat(speedEl.value);
+
     btn.disabled = true;
     btn.classList.add('loading');
     btnText.textContent = 'در حال ساخت صوت...';
@@ -293,20 +363,35 @@
       const res = await fetch('/api/tts', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({text, voice: selectedVoice})
+        body: JSON.stringify({ text, voice: selectedVoice, speed })
       });
+
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.detail || 'خطا در تولید صوت');
+        let msg = 'خطا در تولید صوت';
+        try {
+          const err = await res.json();
+          if (err && err.detail) msg = err.detail;
+        } catch (_) {}
+        throw new Error(msg + ' (کد ' + res.status + ')');
       }
-      const data = await res.json();
-      player.src = data.audio_url + '?t=' + Date.now();
-      download.href = data.audio_url;
-      durationEl.textContent = '(' + toFa(data.duration) + ' ثانیه)';
+
+      const duration = res.headers.get('X-Duration');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+
+      if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
+      currentObjectUrl = url;
+
+      player.src = url;
+      download.href = url;
+      if (duration) durationEl.textContent = '(' + toFa(Math.round(duration)) + ' ثانیه)';
       result.classList.add('show');
-      player.play().catch(() => {});
+
+      player.play().catch(() => {
+        // اگه مرورگر اجازه پخش خودکار نداد، کاربر دستی دکمه play رو می‌زنه
+      });
     } catch (e) {
-      showError('خطا: ' + e.message);
+      showError(e.message || 'خطای ناشناخته');
     } finally {
       btn.disabled = false;
       btn.classList.remove('loading');

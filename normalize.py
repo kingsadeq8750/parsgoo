@@ -74,24 +74,18 @@ def _number_str_to_words(s: str) -> str:
 def normalize_persian(text: str) -> str:
     if not text:
         return ''
-    # یکسان‌سازی حروف
     text = text.replace('ي', 'ی').replace('ك', 'ک').replace('ة', 'ه')
     text = text.translate(str.maketrans(ARABIC_DIGITS, PERSIAN_DIGITS))
     text = text.translate(str.maketrans(PERSIAN_DIGITS, ENGLISH_DIGITS))
     text = re.sub(r'ـ+', '', text)
 
-    # حذف جداکننده هزارگان بین ارقام: 1,000,000 → 1000000
     while True:
         new_text = re.sub(r'(\d)[٬,](\d{3})(?!\d)', r'\1\2', text)
         if new_text == text:
             break
         text = new_text
 
-    # درصد
     text = re.sub(r'(\d+(?:\.\d+)?)\s*[%٪]', lambda m: _number_str_to_words(m.group(1)) + ' درصد', text)
-
-    # بقیه اعداد
     text = re.sub(r'\d+(?:\.\d+)?', lambda m: _number_str_to_words(m.group(0)), text)
-
     text = re.sub(r'\s+', ' ', text).strip()
     return text

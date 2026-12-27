@@ -32,7 +32,10 @@ def _get_voice(voice_name: str):
         path = MODELS.get(voice_name)
         if not path or not os.path.exists(path):
             raise RuntimeError(f"مدل {voice_name} پیدا نشد: {path}")
-        _voice = PiperVoice.load(path)
+        try:
+            _voice = PiperVoice.load(path)
+        except Exception as e:
+            raise RuntimeError(f"خطا در بارگذاری مدل {voice_name}: {type(e).__name__}: {e}")
         _voice_name = voice_name
         return _voice
 
@@ -48,7 +51,6 @@ def _split_text(text: str, max_len: int = 200) -> list:
     if not sentences:
         sentences = [text]
 
-    # ادغام جمله‌های کوتاه تا نزدیک max_len
     parts = []
     current = ''
     for s in sentences:
@@ -62,7 +64,6 @@ def _split_text(text: str, max_len: int = 200) -> list:
     if current:
         parts.append(current)
 
-    # برش سخت هر بخش اضافه‌بلند
     result = []
     for p in parts:
         if len(p) <= max_len:
