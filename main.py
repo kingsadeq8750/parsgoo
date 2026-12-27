@@ -1,4 +1,5 @@
 import os
+import logging
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -9,6 +10,12 @@ from slowapi.util import get_remote_address
 
 from normalize import normalize_persian
 from tts_engine import synthesize, AUDIO_DIR
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("parsgoo")
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+STATIC_INDEX = os.path.join(BASE_DIR, "static", "index.html")
 
 MAX_CHARS = int(os.getenv("MAX_CHARS", "3000"))
 RATE_LIMIT = os.getenv("RATE_LIMIT", "20/minute")
@@ -36,13 +43,16 @@ class TTSRequest(BaseModel):
 
 @app.post("/api/tts")
 @limiter.limit(RATE_LIMIT)
-async def tts(request: Request, body: TTSRequest):
+def tts(request: Request, body: TTSRequest):
+    logger.info(f"TTS request voice={body.voice} len={len(body.text)}")
     text = normalize_persian(body.text)
     if not text:
         raise HTTPException(400, "متن خالی است")
     try:
         audio_id, duration = synthesize(text, voice=body.voice)
+        logger.info(f"TTS done id={audio_id} duration={duration}")
     except Exception as e:
+        logger.exception("TTS failed")
         raise HTTPException(500, f"خطا در تولید صوت: {e}")
     return {
         "audio_url": f"/api/audio/{audio_id}.wav",
@@ -50,7 +60,7 @@ async def tts(request: Request, body: TTSRequest):
     }
 
 @app.get("/api/audio/{audio_id}.wav")
-async def get_audio(audio_id: str):
+def get_audio(audio_id: str):
     if "/" in audio_id or ".." in audio_id:
         raise HTTPException(400, "شناسه نامعتبر")
     path = os.path.join(AUDIO_DIR, f"{audio_id}.wav")
@@ -59,5 +69,9 @@ async def get_audio(audio_id: str):
     return FileResponse(path, media_type="audio/wav")
 
 @app.get("/api/health")
-async def health():
+def health():
     return {"status": "ok"}
+
+@app.get("/")
+def home():
+    return FileResponse(STATIC_INDEX, media_type="text/html")
