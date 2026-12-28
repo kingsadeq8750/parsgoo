@@ -3,14 +3,8 @@ services:
     name: parsgoo-backend
     runtime: python
     plan: free
-    buildCommand: |
-      pip install -r requirements.txt
-      mkdir -p models
-      curl -L -o models/fa_IR-amir-medium.onnx "https://huggingface.co/rhasspy/piper-voices/resolve/main/fa/fa_IR/amir/medium/fa_IR-amir-medium.onnx"
-      curl -L -o models/fa_IR-amir-medium.onnx.json "https://huggingface.co/rhasspy/piper-voices/resolve/main/fa/fa_IR/amir/medium/fa_IR-amir-medium.onnx.json"
-      curl -L -o models/fa_IR-mana-medium.onnx "https://huggingface.co/MahtaFetrat/Mana-Persian-Piper/resolve/main/fa_IR-mana-medium.onnx"
-      curl -L -o models/fa_IR-mana-medium.onnx.json "https://huggingface.co/MahtaFetrat/Mana-Persian-Piper/resolve/main/fa_IR-mana-medium.onnx.json"
-    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT --workers 1 --limit-concurrency 3 --timeout-keep-alive 120
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.9

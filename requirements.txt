@@ -2,4 +2,5 @@ fastapi
 uvicorn
 slowapi
 python-multipart
-piper-tts
+edge-tts
+mutagen
