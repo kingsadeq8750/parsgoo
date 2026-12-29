@@ -1,0 +1,16 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      MAX_CHARS: "3000"
+      RATE_LIMIT: "30/minute"
+      AUDIO_DIR: /app/audio
+      CORS_ORIGINS: "*"
+    volumes:
+      - audio_data:/app/audio
+    ports:
+      - "8000:8000"
+
+volumes:
+  audio_data:

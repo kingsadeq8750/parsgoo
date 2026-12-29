@@ -1,0 +1,14 @@
+.git
+.gitignore
+__pycache__
+*.pyc
+.venv
+venv
+models
+*.onnx
+*.onnx.json
+.env
+render.yaml
+Dockerfile
+docker-compose.yml
+.dockerignore
