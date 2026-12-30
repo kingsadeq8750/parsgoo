@@ -128,6 +128,29 @@
       </div>
     </div>
 
+
+    <div class="card">
+      <div class="card-title">🔑 کلیدهای API (برای توسعه‌دهنده‌ها)</div>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:12px; line-height:1.7">
+        با API Key می‌تونی از سرویس پارس‌گو در برنامه‌های خارجی (بات، اسکریپت، اپ موبایل) استفاده کنی.
+      </p>
+      <div id="keysList" style="margin-bottom:12px"></div>
+      <form onsubmit="doCreateKey(event)" style="display:flex; gap:6px; flex-wrap:wrap">
+        <input type="text" id="keyName" placeholder="نام (مثلاً: my-bot)" maxlength="100" required
+          style="flex:1; min-width:140px; padding:10px 12px; background:var(--surface2); border:1px solid var(--border); border-radius:10px; color:var(--text); font-family:inherit; font-size:13px; outline:none">
+        <button type="submit" class="action-btn primary" style="flex:0 0 auto; padding:10px 16px">ساخت کلید</button>
+      </form>
+      <div id="newKeyBox" style="display:none; margin-top:12px; padding:12px; background:rgba(52,211,153,.08); border:1px solid rgba(52,211,153,.3); border-radius:10px"></div>
+      <details style="margin-top:12px; font-size:12px; color:var(--muted)">
+        <summary style="cursor:pointer; padding:6px 0">📖 نمونه استفاده (curl)</summary>
+        <pre style="background:var(--surface2); padding:10px; border-radius:8px; margin-top:8px; overflow-x:auto; direction:ltr; text-align:left; font-size:11px; line-height:1.6">curl -X POST https://193.5.44.197.sslip.io/api/tts \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: YOUR_KEY" \
+  -d '{"text":"سلام دنیا","voice":"male","speed":1.0}' \
+  -o out.mp3</pre>
+      </details>
+    </div>
+
     <div class="card">
       <div class="card-title">🔑 تغییر رمز عبور</div>
       <form id="changePassForm" onsubmit="doChangePassword(event)">
@@ -279,6 +302,7 @@ function render(d) {
 }
 
 loadAccount();
+setTimeout(() => { if (getToken()) loadKeys(); }, 1000);
 </script>
 </body>
 </html>

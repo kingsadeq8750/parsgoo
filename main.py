@@ -22,6 +22,7 @@ from billing import (
 from admin import router as admin_router
 from errors import ERRORS
 from db import init_db
+from api_keys import ensure_api_keys_table, create_api_key, list_api_keys, revoke_api_key, verify_api_key
 from auth import ensure_auth_schema, change_password, logout_all_sessions
 from auth import (
     create_user, get_user_by_email, get_user_by_id,
@@ -88,20 +89,31 @@ def error_http(code: str) -> HTTPException:
     return HTTPException(status_code=info["status"], detail=code)
 
 
-def get_current_user(authorization: str = Header(None)):
-    if not authorization or not authorization.startswith("Bearer "):
-        return None
-    token = authorization[7:]
-    user_id = decode_token(token)
-    if not user_id:
-        return None
-    return get_user_by_id(user_id)
+def get_current_user(
+    authorization: str = Header(None),
+    x_api_key: str = Header(None),
+):
+    if authorization and authorization.startswith("Bearer "):
+        token = authorization[7:]
+        user_id = decode_token(token)
+        if user_id:
+            user = get_user_by_id(user_id)
+            if user:
+                return user
+    if x_api_key:
+        user_id = verify_api_key(x_api_key)
+        if user_id:
+            user = get_user_by_id(user_id)
+            if user:
+                return user
+    return None
 
 
 @app.on_event("startup")
 def startup():
     ensure_billing_tables()
     ensure_auth_schema()
+    ensure_api_keys_table()
     try:
         init_db()
         logger.info("Database initialized")
@@ -414,4 +426,35 @@ def api_logout_all(user=Depends(get_current_user)):
     if not user:
         raise error_http("E5001")
     logout_all_sessions(user["id"])
+    return {"ok": True}
+
+
+class ApiKeyIn(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+
+
+@app.post("/api/keys")
+def api_create_key(body: ApiKeyIn, user=Depends(get_current_user)):
+    if not user:
+        raise error_http("E5001")
+    try:
+        result = create_api_key(user["id"], body.name)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return result
+
+
+@app.get("/api/keys")
+def api_list_keys(user=Depends(get_current_user)):
+    if not user:
+        raise error_http("E5001")
+    return {"keys": list_api_keys(user["id"])}
+
+
+@app.delete("/api/keys/{key_id}")
+def api_revoke_key(key_id: int, user=Depends(get_current_user)):
+    if not user:
+        raise error_http("E5001")
+    if not revoke_api_key(user["id"], key_id):
+        raise HTTPException(404, "کلید پیدا نشد")
     return {"ok": True}
