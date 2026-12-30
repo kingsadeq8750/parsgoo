@@ -13,7 +13,7 @@
     --primary:#818cf8; --primary-dark:#6366f1; --purple:#a78bfa;
     --bg:#0a0f1e; --surface:#131a2e; --surface2:#1a2338;
     --border:rgba(148,163,184,0.12); --text:#f8fafc; --muted:#94a3b8;
-    --success:#34d399; --error:#f87171;
+    --success:#34d399; --error:#f87171; --warn:#fbbf24;
   }
   html,body { height:100%; }
   body {
@@ -93,6 +93,18 @@
   }
   .clear-btn:active { transform:scale(.96); color:var(--error); border-color:rgba(248,113,113,.4); }
 
+  .pron-preview {
+    display:none; margin-top:10px; padding:10px 12px;
+    background:rgba(52,211,153,.08); border:1px solid rgba(52,211,153,.25);
+    border-radius:10px; font-size:12px; line-height:1.8;
+  }
+  .pron-preview.show { display:block; }
+  .pron-preview .label {
+    color:var(--success); font-weight:700; margin-bottom:4px;
+    display:block; font-size:11px;
+  }
+  .pron-preview .content { color:var(--text); }
+
   .quick-tests { display:flex; gap:6px; margin-top:10px; flex-wrap:wrap; }
   .quick-chip {
     padding:6px 10px; border-radius:20px;
@@ -161,6 +173,96 @@
   }
   .preset:active { transform:scale(.96); }
 
+  .switch {
+    position:relative; display:inline-block; width:38px; height:22px;
+    flex-shrink:0;
+  }
+  .switch input { opacity:0; width:0; height:0; }
+  .slider-switch {
+    position:absolute; cursor:pointer; inset:0;
+    background:var(--surface2); border:1px solid var(--border);
+    border-radius:20px; transition:.2s;
+  }
+  .slider-switch:before {
+    content:""; position:absolute; height:14px; width:14px;
+    left:3px; top:3px; background:var(--muted); border-radius:50%;
+    transition:.2s;
+  }
+  .switch input:checked + .slider-switch {
+    background:var(--primary-dark); border-color:var(--primary);
+  }
+  .switch input:checked + .slider-switch:before {
+    transform:translateX(16px); background:#fff;
+  }
+
+  .pron-content { display:none; margin-top:12px; }
+  .pron-content.show { display:block; }
+
+  .pron-info {
+    font-size:11px; color:var(--muted); line-height:1.7;
+    margin-bottom:10px; padding:8px 10px;
+    background:var(--surface2); border-radius:8px;
+  }
+
+  .pron-list { display:flex; flex-direction:column; gap:6px; margin-bottom:10px; }
+  .pron-item {
+    display:flex; align-items:center; gap:8px;
+    padding:8px 10px; background:var(--surface2);
+    border:1px solid var(--border); border-radius:10px;
+    font-size:12px;
+  }
+  .pron-item .word {
+    font-weight:700; color:var(--text);
+    font-family:'Courier New',monospace;
+    direction:ltr;
+  }
+  .pron-item .arrow { color:var(--muted); font-size:14px; }
+  .pron-item .replace {
+    color:var(--primary); flex:1;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    font-weight:600;
+  }
+  .pron-item .del-btn {
+    width:24px; height:24px; border:none; border-radius:6px;
+    background:rgba(248,113,113,.15); color:var(--error);
+    cursor:pointer; font-size:14px; line-height:1; flex-shrink:0;
+    transition:all .2s;
+  }
+  .pron-item .del-btn:active { transform:scale(.9); background:rgba(248,113,113,.3); }
+
+  .pron-add-form { display:flex; gap:6px; flex-wrap:wrap; }
+  .pron-add-form input {
+    flex:1; min-width:100px; padding:9px 10px; font-family:inherit;
+    font-size:12px; background:var(--surface2); border:1px solid var(--border);
+    border-radius:8px; color:var(--text); outline:none; transition:all .2s;
+  }
+  .pron-add-form input:focus { border-color:var(--primary); }
+  .pron-add-form input::placeholder { color:#64748b; }
+  .pron-add-form .add-btn {
+    flex:0 0 auto; padding:9px 14px;
+    background:var(--primary-dark); color:#fff; border:none;
+    border-radius:8px; font-family:inherit; font-size:12px;
+    font-weight:700; cursor:pointer; transition:all .2s;
+  }
+  .pron-add-form .add-btn:active { transform:scale(.96); }
+
+  .pron-empty {
+    text-align:center; padding:14px; color:var(--muted);
+    font-size:12px; background:var(--surface2);
+    border-radius:10px; margin-bottom:10px;
+  }
+
+  .pron-defaults-btn {
+    display:flex; align-items:center; justify-content:center; gap:6px;
+    width:100%; margin-top:10px; padding:9px;
+    background:var(--surface2); border:1px dashed var(--border);
+    border-radius:10px; color:var(--muted); font-family:inherit;
+    font-size:11px; font-weight:600; cursor:pointer; transition:all .2s;
+  }
+  .pron-defaults-btn:active {
+    transform:scale(.98); color:var(--primary); border-color:var(--primary);
+  }
+
   .btn {
     width:100%; padding:15px; border:none; border-radius:14px;
     background:linear-gradient(135deg,var(--primary-dark),var(--purple));
@@ -207,7 +309,6 @@
   }
   .action-btn:active { transform:scale(.97); background:var(--surface); }
 
-  /* ========== Error box ========== */
   .error {
     display:none; padding:16px;
     background:rgba(248,113,113,.08);
@@ -221,32 +322,18 @@
     color:var(--error); font-size:14px; font-weight:700;
     margin-bottom:10px;
   }
-  .error-code-label {
-    font-size:12px; color:var(--muted); margin-bottom:6px;
-  }
+  .error-code-label { font-size:12px; color:var(--muted); margin-bottom:6px; }
   .error-code {
-    display:inline-block;
-    font-family:'Courier New',monospace;
-    font-size:18px; font-weight:800;
-    color:var(--error);
-    background:rgba(248,113,113,.15);
-    padding:6px 14px;
-    border-radius:10px;
-    letter-spacing:1px;
-    margin-bottom:12px;
+    display:inline-block; font-family:'Courier New',monospace;
+    font-size:18px; font-weight:800; color:var(--error);
+    background:rgba(248,113,113,.15); padding:6px 14px;
+    border-radius:10px; letter-spacing:1px; margin-bottom:12px;
   }
   .error-link {
-    display:block;
-    text-align:center;
-    padding:11px;
-    background:var(--surface2);
-    border:1px solid var(--border);
-    border-radius:10px;
-    color:var(--primary);
-    text-decoration:none;
-    font-size:13px;
-    font-weight:600;
-    transition:all .2s;
+    display:block; text-align:center; padding:11px;
+    background:var(--surface2); border:1px solid var(--border);
+    border-radius:10px; color:var(--primary); text-decoration:none;
+    font-size:13px; font-weight:600; transition:all .2s;
   }
   .error-link:active { transform:scale(.97); }
 
@@ -302,6 +389,10 @@
   }
   .toast.show { transform:translateX(-50%) translateY(0); }
 </style>
+
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="theme-color" content="#6366f1">
+    <link rel="apple-touch-icon" href="/static/icon-192.png">
 </head>
 <body>
 <div class="container">
@@ -331,14 +422,17 @@
       <textarea id="text" maxlength="3000" placeholder="سلام! اینجا متن فارسی خودت را بنویس..."></textarea>
       <span class="counter" id="counter">۰ / ۳۰۰۰</span>
     </div>
+    <div class="pron-preview" id="pronPreview">
+      <span class="label">✓ متن پس از اعمال تلفظ:</span>
+      <div class="content" id="pronPreviewText"></div>
+    </div>
     <div class="quick-tests">
       <button class="quick-chip" onclick="setText('سلام دنیا، این یک تست است')">سلام دنیا</button>
       <button class="quick-chip" onclick="setText('قیمت این محصول ۱۲۰٬۰۰۰ تومان است')">تست اعداد</button>
-      <button class="quick-chip" onclick="setText('تخفیف ۵۰٪ تا پایان هفته')">تست درصد</button>
+      <button class="quick-chip" onclick="setText('API ما آماده است و URL آن در دسترس')">تست تلفظ</button>
       <button class="quick-chip" onclick="setText('امروز ۲۵ شهریور ۱۴۰۳ ساعت ۱۴:۳۰ جلسه داریم')">تست تاریخ</button>
     </div>
   </div>
-
   <div class="card">
     <label class="field-label"><span>انتخاب صدا</span></label>
     <div class="segmented">
@@ -383,6 +477,34 @@
     </div>
   </div>
 
+  <div class="card">
+    <div class="control-row" style="margin-bottom:0">
+      <label class="field-label" style="margin:0"><span>📖 دیکشنری تلفظ</span></label>
+      <div style="display:flex;align-items:center;gap:8px">
+        <label class="switch" title="فعال/غیرفعال">
+          <input type="checkbox" id="pronToggle" checked>
+          <span class="slider-switch"></span>
+        </label>
+        <button class="clear-btn" onclick="togglePronContent()" id="pronExpandBtn">باز کردن</button>
+      </div>
+    </div>
+    <div class="pron-content" id="pronContent">
+      <div class="pron-info">
+        واژه‌هایی که Edge TTS نادرست تلفظ می‌کنه اینجا تعریف کن.
+        مثلاً <code style="font-family:monospace">API</code> ← <code>ای پی آی</code>
+        <br>تلفظ‌ها در همین مرورگر ذخیره می‌شن.
+      </div>
+      <div class="pron-list" id="pronList"></div>
+      <div class="pron-add-form">
+        <input type="text" id="pronWord" placeholder="واژه (مثلاً API)" maxlength="50">
+        <input type="text" id="pronReplace" placeholder="تلفظ (مثلاً ای پی آی)" maxlength="100">
+        <button class="add-btn" onclick="addPronRule()">افزودن</button>
+      </div>
+      <button class="pron-defaults-btn" onclick="loadDefaultPron()">
+        ⚡ بارگذاری دیکشنری پیش‌فرض
+      </button>
+    </div>
+  </div>
   <button class="btn" id="btn" onclick="generate()">
     <span class="spinner"></span>
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -465,6 +587,12 @@
   const statusText = document.getElementById('statusText');
   const historyList = document.getElementById('historyList');
   const toast = document.getElementById('toast');
+  const pronToggle = document.getElementById('pronToggle');
+  const pronContent = document.getElementById('pronContent');
+  const pronExpandBtn = document.getElementById('pronExpandBtn');
+  const pronList = document.getElementById('pronList');
+  const pronPreview = document.getElementById('pronPreview');
+  const pronPreviewText = document.getElementById('pronPreviewText');
 
   let selectedVoice = 'male';
   let currentObjectUrl = null;
@@ -473,20 +601,181 @@
   const faDigits = ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'];
   const toFa = n => String(n).replace(/\d/g, d => faDigits[d]);
 
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
   function updateCounter() {
     counterEl.textContent = toFa(textEl.value.length) + ' / ' + toFa(3000);
   }
-  textEl.addEventListener('input', updateCounter);
+  const PRON_KEY = 'parsgoo_pronunciations';
+  const PRON_ENABLED_KEY = 'parsgoo_pronunciations_enabled';
+
+  const DEFAULT_PRON = [
+    { word: 'API', replace: 'ای پی آی' },
+    { word: 'URL', replace: 'یو آر ال' },
+    { word: 'HTTP', replace: 'اچ تی تی پی' },
+    { word: 'HTTPS', replace: 'اچ تی تی پی اس' },
+    { word: 'SQL', replace: 'اس کیو ال' },
+    { word: 'WiFi', replace: 'وای فای' },
+    { word: 'CEO', replace: 'سی ای او' },
+    { word: 'CTO', replace: 'سی تی او' },
+    { word: 'iOS', replace: 'آی او اس' },
+    { word: 'Android', replace: 'اندروید' },
+    { word: 'HTML', replace: 'اچ تی ام ال' },
+    { word: 'CSS', replace: 'سی اس اس' },
+    { word: 'JSON', replace: 'جیسون' },
+    { word: 'PDF', replace: 'پی دی اف' },
+    { word: 'VPN', replace: 'وی پی ان' },
+  ];
+
+  function loadPronRules() {
+    try { return JSON.parse(localStorage.getItem(PRON_KEY) || '[]'); }
+    catch(_) { return []; }
+  }
+  function savePronRules(rules) {
+    try { localStorage.setItem(PRON_KEY, JSON.stringify(rules)); }
+    catch(_) {}
+  }
+  function isPronEnabled() {
+    return localStorage.getItem(PRON_ENABLED_KEY) !== 'false';
+  }
+  function setPronEnabled(v) {
+    localStorage.setItem(PRON_ENABLED_KEY, v ? 'true' : 'false');
+  }
+
+  function renderPron() {
+    const rules = loadPronRules();
+    if (!rules.length) {
+      pronList.innerHTML = '<div class="pron-empty">هنوز تلفظی تعریف نکردی</div>';
+      return;
+    }
+    pronList.innerHTML = '';
+    rules.forEach((rule, idx) => {
+      const div = document.createElement('div');
+      div.className = 'pron-item';
+      div.innerHTML = `
+        <span class="word">${escapeHtml(rule.word)}</span>
+        <span class="arrow">←</span>
+        <span class="replace">${escapeHtml(rule.replace)}</span>
+        <button class="del-btn" data-idx="${idx}" title="حذف">×</button>
+      `;
+      div.querySelector('.del-btn').addEventListener('click', () => {
+        const r = loadPronRules();
+        r.splice(idx, 1);
+        savePronRules(r);
+        renderPron();
+        updatePronPreview();
+      });
+      pronList.appendChild(div);
+    });
+  }
+
+  function addPronRule() {
+    const wordEl = document.getElementById('pronWord');
+    const replaceEl = document.getElementById('pronReplace');
+    const word = wordEl.value.trim();
+    const replace = replaceEl.value.trim();
+    if (!word || !replace) {
+      showToast('واژه و تلفظ را وارد کن');
+      return;
+    }
+    const rules = loadPronRules();
+    const filtered = rules.filter(r => r.word.toLowerCase() !== word.toLowerCase());
+    filtered.push({ word, replace });
+    savePronRules(filtered);
+    wordEl.value = '';
+    replaceEl.value = '';
+    renderPron();
+    updatePronPreview();
+    showToast('تلفظ اضافه شد');
+  }
+
+  function loadDefaultPron() {
+    const rules = loadPronRules();
+    const existing = new Set(rules.map(r => r.word.toLowerCase()));
+    let added = 0;
+    for (const r of DEFAULT_PRON) {
+      if (!existing.has(r.word.toLowerCase())) {
+        rules.push(r);
+        added++;
+      }
+    }
+    savePronRules(rules);
+    renderPron();
+    updatePronPreview();
+    showToast(added + ' تلفظ پیش‌فرض اضافه شد');
+  }
+
+  function togglePronContent() {
+    if (pronContent.classList.contains('show')) {
+      pronContent.classList.remove('show');
+      pronExpandBtn.textContent = 'باز کردن';
+    } else {
+      pronContent.classList.add('show');
+      pronExpandBtn.textContent = 'بستن';
+    }
+  }
+
+  function applyPronunciations(text) {
+    if (!isPronEnabled()) return text;
+    const rules = loadPronRules().filter(r => r.word && r.replace);
+    if (!rules.length) return text;
+    rules.sort((a, b) => b.word.length - a.word.length);
+    let result = text;
+    for (const rule of rules) {
+      const escaped = rule.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const hasLatin = /[a-zA-Z]/.test(rule.word);
+      const hasPersian = /[\u0600-\u06FF]/.test(rule.word);
+      let regex;
+      if (hasLatin && !hasPersian) {
+        regex = new RegExp('\\b' + escaped + '\\b', 'gi');
+      } else {
+        regex = new RegExp(escaped, 'g');
+      }
+      result = result.replace(regex, rule.replace);
+    }
+    return result;
+  }
+
+  function updatePronPreview() {
+    const text = textEl.value.trim();
+    if (!text) {
+      pronPreview.classList.remove('show');
+      return;
+    }
+    const transformed = applyPronunciations(text);
+    if (transformed === text) {
+      pronPreview.classList.remove('show');
+    } else {
+      pronPreviewText.textContent = transformed;
+      pronPreview.classList.add('show');
+    }
+  }
+
+  pronToggle.checked = isPronEnabled();
+  pronToggle.addEventListener('change', (e) => {
+    setPronEnabled(e.target.checked);
+    updatePronPreview();
+  });
+  textEl.addEventListener('input', () => {
+    updateCounter();
+    updatePronPreview();
+  });
 
   function setText(t) {
     textEl.value = t;
     updateCounter();
+    updatePronPreview();
     textEl.focus();
   }
 
   function clearText() {
     textEl.value = '';
     updateCounter();
+    updatePronPreview();
     result.classList.remove('show');
     errorEl.classList.remove('show');
   }
@@ -522,16 +811,11 @@
   updatePitchUI();
 
   function showError(code) {
-    // فقط کد خطا (EXXXX) رو قبول کن
-    if (!code || !/^E\d{4,}$/.test(String(code))) {
-      code = 'E9001';
-    }
+    if (!code || !/^E\d{4,}$/.test(String(code))) code = 'E9001';
     errorCodeEl.textContent = code;
     errorEl.classList.add('show');
   }
-  function hideError() {
-    errorEl.classList.remove('show');
-  }
+  function hideError() { errorEl.classList.remove('show'); }
 
   function showToast(msg) {
     toast.textContent = msg;
@@ -544,9 +828,7 @@
     const fullUrl = currentAudioUrl.startsWith('http') ? currentAudioUrl : window.location.origin + currentAudioUrl;
     navigator.clipboard.writeText(fullUrl).then(() => {
       showToast('لینک کپی شد!');
-    }).catch(() => {
-      showToast('خطا در کپی');
-    });
+    }).catch(() => showToast('خطا در کپی'));
   }
 
   async function generate() {
@@ -554,23 +836,19 @@
     if (!text) { showError('E1001'); return; }
     hideError();
     result.classList.remove('show');
-
+    const textForTTS = applyPronunciations(text);
     const speed = parseFloat(speedEl.value);
     const pitch = parseInt(pitchEl.value);
-
     btn.disabled = true;
     btn.classList.add('loading');
     btnText.textContent = 'در حال ساخت صوت...';
-
     try {
       const res = await fetch('/api/tts', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ text, voice: selectedVoice, speed, pitch })
+        body: JSON.stringify({ text: textForTTS, voice: selectedVoice, speed, pitch })
       });
-
       if (!res.ok) {
-        // فقط کد خطا رو از پاسخ بردار
         let code = 'E' + res.status;
         try {
           const err = await res.json();
@@ -581,25 +859,19 @@
         showError(code);
         return;
       }
-
       const duration = parseFloat(res.headers.get('X-Duration')) || 0;
       const audioId = res.headers.get('X-Audio-Id') || '';
       const audioUrl = audioId ? '/api/audio/' + audioId + '.mp3' : '';
-
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
-
       if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
       currentObjectUrl = url;
       currentAudioUrl = audioUrl;
-
       player.src = url;
       download.href = url;
       if (duration) durationEl.textContent = '(' + toFa(Math.round(duration)) + ' ثانیه)';
       result.classList.add('show');
-
       player.play().catch(() => {});
-
       if (audioUrl) {
         addToHistory({
           text, voice: selectedVoice, speed, pitch,
@@ -608,7 +880,6 @@
         });
       }
     } catch (e) {
-      // خطای شبکه یا خطای ناشناخته
       showError('E9001');
     } finally {
       btn.disabled = false;
@@ -616,8 +887,6 @@
       btnText.textContent = 'تبدیل به صدا';
     }
   }
-
-  // تاریخچه
   const HISTORY_KEY = 'parsgoo_history';
   const HISTORY_MAX = 10;
 
@@ -674,39 +943,26 @@
     const items = loadHistory();
     const item = items[idx];
     if (!item) return;
-
     if (currentPlayingItem === idx) {
       player.pause();
       div.classList.remove('playing');
       currentPlayingItem = null;
       return;
     }
-
     if (currentPlayingItem !== null) {
       const old = historyList.querySelector('.history-item.playing');
       if (old) old.classList.remove('playing');
     }
-
     player.src = item.audioUrl;
-    player.play().catch(() => {
-      showError('E3001');
-    });
+    player.play().catch(() => showError('E3001'));
     div.classList.add('playing');
     currentPlayingItem = idx;
-
     player.onended = () => {
       div.classList.remove('playing');
       currentPlayingItem = null;
     };
   }
 
-  function escapeHtml(s) {
-    return s.replace(/[&<>"']/g, c => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[c]));
-  }
-
-  // وضعیت سرور
   async function checkServer() {
     try {
       const res = await fetch('/api/health', { method: 'GET' });
@@ -714,9 +970,7 @@
         statusBadge.classList.remove('offline');
         statusBadge.classList.add('online');
         statusText.textContent = 'آنلاین';
-      } else {
-        throw new Error('not ok');
-      }
+      } else throw new Error('not ok');
     } catch (_) {
       statusBadge.classList.remove('online');
       statusBadge.classList.add('offline');
@@ -727,7 +981,15 @@
   setInterval(checkServer, 30000);
 
   renderHistory();
+  renderPron();
   updateCounter();
+  updatePronPreview();
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/static/sw.js").catch((e) => console.log("SW failed", e));
+}
 </script>
 </body>
 </html>

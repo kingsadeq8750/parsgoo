@@ -6,3 +6,7 @@ models/
 *.onnx
 *.onnx.json
 .env
+.env
+*.env
+.env.*
+docker-compose.yml.bak

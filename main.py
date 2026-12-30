@@ -1,6 +1,9 @@
 import os
+import re
 import logging
-from fastapi import FastAPI, HTTPException, Request
+from datetime import date
+from fastapi.staticfiles import StaticFiles
+from fastapi import FastAPI, HTTPException, Request, Depends, Header
 from fastapi.responses import FileResponse, JSONResponse, Response, HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError
@@ -12,6 +15,12 @@ from slowapi.util import get_remote_address
 from normalize import normalize_persian
 from tts_engine import synthesize, AUDIO_DIR, TTSServiceError, AudioFileError
 from errors import ERRORS
+from db import init_db
+from auth import (
+    create_user, get_user_by_email, get_user_by_id,
+    verify_password, create_token, decode_token,
+    get_today_usage, add_usage,
+)
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("parsgoo")
@@ -21,11 +30,14 @@ STATIC_INDEX = os.path.join(BASE_DIR, "static", "index.html")
 
 MAX_CHARS = int(os.getenv("MAX_CHARS", "3000"))
 RATE_LIMIT = os.getenv("RATE_LIMIT", "20/minute")
+DAILY_QUOTA_AUTH = int(os.getenv("DAILY_QUOTA_AUTH", "5000"))
+DAILY_QUOTA_ANON = int(os.getenv("DAILY_QUOTA_ANON", "200"))
 CORS_ORIGINS = os.getenv("CORS_ORIGINS", "*").split(",")
 
 limiter = Limiter(key_func=get_remote_address, default_limits=[RATE_LIMIT])
 
 app = FastAPI(title="ParsGoo API")
+app.mount("/static", StaticFiles(directory="static"), name="static")
 app.state.limiter = limiter
 
 app.add_middleware(
@@ -36,10 +48,55 @@ app.add_middleware(
     expose_headers=["X-Duration", "X-Audio-Id"],
 )
 
+_anon_usage = {}
+
+
+def get_anon_quota(ip: str) -> int:
+    today = date.today().isoformat()
+    entry = _anon_usage.get(ip)
+    if entry and entry.get("date") == today:
+        return entry.get("chars", 0)
+    return 0
+
+
+def add_anon_usage(ip: str, chars: int):
+    today = date.today().isoformat()
+    entry = _anon_usage.get(ip)
+    if entry and entry.get("date") == today:
+        entry["chars"] = entry.get("chars", 0) + chars
+    else:
+        _anon_usage[ip] = {"date": today, "chars": chars}
+
+
+def get_client_ip(request: Request) -> str:
+    forwarded = request.headers.get("X-Forwarded-For")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
 
 def error_http(code: str) -> HTTPException:
     info = ERRORS.get(code, ERRORS["E9001"])
     return HTTPException(status_code=info["status"], detail=code)
+
+
+def get_current_user(authorization: str = Header(None)):
+    if not authorization or not authorization.startswith("Bearer "):
+        return None
+    token = authorization[7:]
+    user_id = decode_token(token)
+    if not user_id:
+        return None
+    return get_user_by_id(user_id)
+
+
+@app.on_event("startup")
+def startup():
+    try:
+        init_db()
+        logger.info("Database initialized")
+    except Exception:
+        logger.exception("DB init failed")
 
 
 @app.exception_handler(RateLimitExceeded)
@@ -63,10 +120,7 @@ async def validation_handler(request: Request, exc: RequestValidationError):
             code = "E1005"
             break
         if "text" in loc:
-            if err_type == "string_too_long":
-                code = "E1002"
-            else:
-                code = "E1001"
+            code = "E1002" if err_type == "string_too_long" else "E1001"
             break
     return JSONResponse(status_code=400, content={"detail": code})
 
@@ -75,6 +129,56 @@ async def validation_handler(request: Request, exc: RequestValidationError):
 async def generic_handler(request: Request, exc: Exception):
     logger.exception("Unhandled exception")
     return JSONResponse(status_code=500, content={"detail": "E9001"})
+
+
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+class AuthRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=200)
+    password: str = Field(min_length=1, max_length=72)
+
+
+@app.post("/api/auth/signup")
+def auth_signup(request: Request, body: AuthRequest):
+    email = body.email.lower().strip()
+    if not EMAIL_RE.match(email):
+        raise error_http("E5004")
+    if len(body.password) < 6:
+        raise error_http("E5005")
+    if get_user_by_email(email):
+        raise error_http("E5003")
+    try:
+        user_id = create_user(email, body.password)
+    except Exception:
+        logger.exception("Signup failed")
+        raise error_http("E9001")
+    token = create_token(user_id)
+    return {"token": token, "email": email, "user_id": user_id}
+
+
+@app.post("/api/auth/login")
+def auth_login(request: Request, body: AuthRequest):
+    email = body.email.lower().strip()
+    user = get_user_by_email(email)
+    if not user or not verify_password(body.password, user["password_hash"]):
+        raise error_http("E5002")
+    token = create_token(user["id"])
+    return {"token": token, "email": user["email"], "user_id": user["id"]}
+
+
+@app.get("/api/auth/me")
+def auth_me(user=Depends(get_current_user)):
+    if not user:
+        raise error_http("E5001")
+    used = get_today_usage(user["id"])
+    return {
+        "user_id": user["id"],
+        "email": user["email"],
+        "quota": DAILY_QUOTA_AUTH,
+        "used_today": used,
+        "remaining": max(0, DAILY_QUOTA_AUTH - used),
+    }
 
 
 class TTSRequest(BaseModel):
@@ -86,12 +190,21 @@ class TTSRequest(BaseModel):
 
 @app.post("/api/tts")
 @limiter.limit(RATE_LIMIT)
-def tts(request: Request, body: TTSRequest):
-    logger.info(f"TTS request voice={body.voice} speed={body.speed} pitch={body.pitch} len={len(body.text)}")
-
+def tts(request: Request, body: TTSRequest, user=Depends(get_current_user)):
     text = normalize_persian(body.text)
     if not text:
         raise error_http("E1001")
+    chars = len(text)
+    ip = get_client_ip(request)
+
+    if user:
+        used = get_today_usage(user["id"])
+        if used + chars > DAILY_QUOTA_AUTH:
+            raise error_http("E5006")
+    else:
+        used = get_anon_quota(ip)
+        if used + chars > DAILY_QUOTA_ANON:
+            raise error_http("E5006")
 
     try:
         audio_id, duration = synthesize(text, voice=body.voice, speed=body.speed, pitch=body.pitch)
@@ -117,7 +230,12 @@ def tts(request: Request, body: TTSRequest):
         logger.exception("Error reading audio file")
         raise error_http("E2003")
 
-    logger.info(f"TTS done id={audio_id} duration={duration:.2f} size={len(audio_bytes)}")
+    if user:
+        add_usage(user["id"], chars)
+    else:
+        add_anon_usage(ip, chars)
+
+    logger.info(f"TTS done id={audio_id} duration={duration:.2f} size={len(audio_bytes)} user={user['email'] if user else 'anon'}")
 
     return Response(
         content=audio_bytes,
@@ -144,134 +262,28 @@ def health():
     return {"status": "ok"}
 
 
-@app.get("/", response_class=HTMLResponse)
+@app.get("/")
 def home():
     return FileResponse(STATIC_INDEX, media_type="text/html")
 
 
 @app.get("/errors", response_class=HTMLResponse)
 def errors_page():
-    groups = {
-        "E1": ("خطاهای ورودی", "مشکل در داده‌های ورودی شما"),
-        "E2": ("خطاهای پردازش", "مشکل در تولید صدا"),
-        "E3": ("خطاهای فایل", "مشکل در دسترسی به فایل صوتی"),
-        "E4": ("محدودیت‌ها", "محدودیت‌های استفاده"),
-        "E9": ("خطاهای ناشناخته", "خطاهای غیرمنتظره"),
-    }
-
-    grouped = {}
-    for code, info in sorted(ERRORS.items()):
-        prefix = code[:2]
-        grouped.setdefault(prefix, []).append((code, info))
-
-    sections_html = ""
-    for prefix, (group_title, group_desc) in groups.items():
-        if prefix not in grouped:
-            continue
-        cards_html = ""
-        for code, info in grouped[prefix]:
-            cards_html += f"""
-            <div class="error-card">
-              <div class="error-code">{code}</div>
-              <div class="error-title">{info['title']}</div>
-              <div class="error-desc">{info['desc']}</div>
-            </div>
-            """
-        sections_html += f"""
-        <section class="group">
-          <h2>{group_title}</h2>
-          <p class="group-desc">{group_desc}</p>
-          <div class="error-grid">{cards_html}</div>
-        </section>
-        """
-
-    return f"""
-<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>راهنمای خطاها | پارس‌گو</title>
-<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<style>
-  * {{ margin:0; padding:0; box-sizing:border-box; }}
-  :root {{
-    --primary:#818cf8; --primary-dark:#6366f1; --purple:#a78bfa;
-    --bg:#0a0f1e; --surface:#131a2e; --surface2:#1a2338;
-    --border:rgba(148,163,184,0.12); --text:#f8fafc; --muted:#94a3b8;
-    --error:#f87171;
-  }}
-  html, body {{ min-height:100%; }}
-  body {{
-    font-family:'Vazirmatn',Tahoma,sans-serif;
-    background:var(--bg); color:var(--text);
-    min-height:100vh; padding:24px 16px 40px;
-    overflow-x:hidden;
-  }}
-  body::before {{
-    content:''; position:fixed; top:-30%; right:-25%;
-    width:550px; height:550px;
-    background:radial-gradient(circle, rgba(99,102,241,.28), transparent 70%);
-    pointer-events:none; z-index:0;
-  }}
-  .container {{ max-width:720px; margin:0 auto; position:relative; z-index:1; }}
-  .back-link {{
-    display:inline-flex; align-items:center; gap:6px;
-    color:var(--primary); text-decoration:none; font-size:14px;
-    font-weight:600; margin-bottom:24px; padding:8px 14px;
-    background:var(--surface); border:1px solid var(--border);
-    border-radius:10px; transition:all .2s;
-  }}
-  .back-link:hover {{ background:var(--surface2); }}
-  header {{ margin-bottom:32px; }}
-  h1 {{
-    font-size:26px; font-weight:800; margin-bottom:8px;
-    background:linear-gradient(135deg,#fff 30%,var(--purple));
-    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
-  }}
-  .lead {{ color:var(--muted); font-size:14px; line-height:1.8; }}
-  .group {{ margin-bottom:32px; }}
-  .group h2 {{
-    font-size:18px; font-weight:700; margin-bottom:6px; color:var(--text);
-  }}
-  .group-desc {{ color:var(--muted); font-size:13px; margin-bottom:14px; }}
-  .error-grid {{ display:grid; gap:10px; }}
-  .error-card {{
-    background:var(--surface); border:1px solid var(--border);
-    border-radius:14px; padding:16px;
-    border-right:4px solid var(--primary);
-  }}
-  .error-code {{
-    display:inline-block; font-family:'Courier New',monospace;
-    font-size:14px; font-weight:700; color:var(--error);
-    background:rgba(248,113,113,.12); padding:4px 12px;
-    border-radius:8px; margin-bottom:8px;
-  }}
-  .error-title {{
-    font-size:15px; font-weight:700; margin-bottom:6px; color:var(--text);
-  }}
-  .error-desc {{ font-size:13px; color:var(--muted); line-height:1.8; }}
-  .footer {{
-    text-align:center; font-size:12px; color:var(--muted);
-    margin-top:40px; line-height:1.8;
-  }}
-</style>
-</head>
-<body>
-<div class="container">
-  <a href="/" class="back-link">→ بازگشت به صفحه اصلی</a>
-  <header>
-    <h1>راهنمای خطاها</h1>
-    <p class="lead">
-      اگر با کد خطایی روبرو شدید، کد آن را در این صفحه پیدا کنید تا توضیح آن را بخوانید.
-      کد خطاها به صورت <code style="background:var(--surface2);padding:2px 6px;border-radius:6px;">EXXXX</code> نمایش داده می‌شوند.
-    </p>
-  </header>
-  {sections_html}
-  <p class="footer">
-    پارس‌گو — ساخته‌شده با ❤️ برای فارسی‌زبانان
-  </p>
-</div>
-</body>
-</html>
-"""
+    rows = []
+    for code, info in ERRORS.items():
+        rows.append(
+            f"<div style='margin:10px 0;padding:12px;border:1px solid #334155;border-radius:10px'>"
+            f"<b>{code}</b> — {info['title']}<br><span style='color:#94a3b8'>{info['desc']}</span>"
+            f"</div>"
+        )
+    html = (
+        "<!doctype html><html lang='fa' dir='rtl'><head><meta charset='utf-8'>"
+        "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+        "<title>راهنمای خطاها</title></head>"
+        "<body style='font-family:Tahoma;background:#0a0f1e;color:#f8fafc;padding:20px;max-width:600px;margin:auto'>"
+        "<h1>راهنمای خطاها</h1>"
+        + "".join(rows)
+        + "<p><a href='/' style='color:#818cf8'>بازگشت به برنامه</a></p>"
+        "</body></html>"
+    )
+    return HTMLResponse(html)

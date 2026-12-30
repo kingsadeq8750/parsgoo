@@ -4,3 +4,6 @@ slowapi
 python-multipart
 edge-tts
 mutagen
+psycopg2-binary
+bcrypt
+python-jose[cryptography]
