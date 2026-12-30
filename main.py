@@ -14,6 +14,8 @@ from slowapi.util import get_remote_address
 
 from normalize import normalize_persian
 from tts_engine import synthesize, AUDIO_DIR, TTSServiceError, AudioFileError
+from billing import ensure_billing_tables, get_effective_quota, get_user_quota, list_plans, get_user_subscription
+from admin import router as admin_router
 from errors import ERRORS
 from db import init_db
 from auth import (
@@ -37,6 +39,7 @@ CORS_ORIGINS = os.getenv("CORS_ORIGINS", "*").split(",")
 limiter = Limiter(key_func=get_remote_address, default_limits=[RATE_LIMIT])
 
 app = FastAPI(title="ParsGoo API")
+app.include_router(admin_router)
 app.mount("/static", StaticFiles(directory="static"), name="static")
 app.state.limiter = limiter
 
@@ -92,6 +95,7 @@ def get_current_user(authorization: str = Header(None)):
 
 @app.on_event("startup")
 def startup():
+    ensure_billing_tables()
     try:
         init_db()
         logger.info("Database initialized")
@@ -175,9 +179,9 @@ def auth_me(user=Depends(get_current_user)):
     return {
         "user_id": user["id"],
         "email": user["email"],
-        "quota": DAILY_QUOTA_AUTH,
+        "quota": get_effective_quota(user["id"]),
         "used_today": used,
-        "remaining": max(0, DAILY_QUOTA_AUTH - used),
+        "remaining": max(0, get_effective_quota(user["id"]) - used),
     }
 
 
@@ -199,7 +203,7 @@ def tts(request: Request, body: TTSRequest, user=Depends(get_current_user)):
 
     if user:
         used = get_today_usage(user["id"])
-        if used + chars > DAILY_QUOTA_AUTH:
+        if used + chars > get_effective_quota(user["id"]):
             raise error_http("E5006")
     else:
         used = get_anon_quota(ip)
@@ -287,3 +291,18 @@ def errors_page():
         "</body></html>"
     )
     return HTMLResponse(html)
+
+
+
+@app.get("/api/plans")
+def api_plans():
+    return {"plans": list_plans()}
+
+
+@app.get("/api/subscription")
+def api_subscription(user=Depends(get_current_user)):
+    if not user:
+        raise error_http("E5001")
+    sub = get_user_subscription(user["id"])
+    chars, plan_name = get_user_quota(user["id"])
+    return {"subscription": sub, "plan_name": plan_name, "daily_chars": chars}
