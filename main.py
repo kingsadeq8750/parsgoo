@@ -14,7 +14,11 @@ from slowapi.util import get_remote_address
 
 from normalize import normalize_persian
 from tts_engine import synthesize, AUDIO_DIR, TTSServiceError, AudioFileError
-from billing import ensure_billing_tables, get_effective_quota, get_user_quota, list_plans, get_user_subscription
+from billing import (
+    ensure_billing_tables, get_user_payments, create_pending_payment,
+    get_effective_quota, get_user_quota, list_plans, get_user_subscription,
+    get_usage_history,
+)
 from admin import router as admin_router
 from errors import ERRORS
 from db import init_db
@@ -182,6 +186,7 @@ def auth_me(user=Depends(get_current_user)):
         "quota": get_effective_quota(user["id"]),
         "used_today": used,
         "remaining": max(0, get_effective_quota(user["id"]) - used),
+        "plan_name": get_user_quota(user["id"])[1],
     }
 
 
@@ -306,3 +311,82 @@ def api_subscription(user=Depends(get_current_user)):
     sub = get_user_subscription(user["id"])
     chars, plan_name = get_user_quota(user["id"])
     return {"subscription": sub, "plan_name": plan_name, "daily_chars": chars}
+
+
+
+@app.get("/api/my/payments")
+def api_my_payments(user=Depends(get_current_user)):
+    if not user:
+        raise error_http("E5001")
+    return {"payments": get_user_payments(user["id"])}
+
+
+class PaymentRequestIn(BaseModel):
+    plan_id: int
+
+
+@app.post("/api/payments/request")
+def api_payment_request(body: PaymentRequestIn, user=Depends(get_current_user)):
+    if not user:
+        raise error_http("E5001")
+    try:
+        result = create_pending_payment(user["id"], body.plan_id)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except Exception:
+        logger.exception("payment request failed")
+        raise error_http("E9001")
+    return result
+
+
+
+@app.get("/api/payment-info")
+def api_payment_info():
+    return {
+        "card_number": os.getenv("PAYMENT_CARD_NUMBER", ""),
+        "card_holder": os.getenv("PAYMENT_CARD_HOLDER", ""),
+        "support_email": os.getenv("PAYMENT_SUPPORT_EMAIL", ""),
+        "support_telegram": os.getenv("PAYMENT_SUPPORT_TELEGRAM", ""),
+    }
+
+
+
+@app.get("/pricing", response_class=HTMLResponse)
+def pricing_page():
+    return FileResponse(os.path.join(BASE_DIR, "static", "pages", "pricing.html"), media_type="text/html")
+
+
+@app.get("/terms", response_class=HTMLResponse)
+def terms_page():
+    return FileResponse(os.path.join(BASE_DIR, "static", "pages", "terms.html"), media_type="text/html")
+
+
+@app.get("/privacy", response_class=HTMLResponse)
+def privacy_page():
+    return FileResponse(os.path.join(BASE_DIR, "static", "pages", "privacy.html"), media_type="text/html")
+
+
+
+@app.get("/api/account")
+def api_account(user=Depends(get_current_user)):
+    if not user:
+        raise error_http("E5001")
+    sub = get_user_subscription(user["id"])
+    chars, plan_name = get_user_quota(user["id"])
+    used = get_today_usage(user["id"])
+    return {
+        "email": user["email"],
+        "plan_name": plan_name,
+        "plan_title": sub["title"] if sub else "رایگان",
+        "daily_chars": chars,
+        "used_today": used,
+        "remaining": 0 if chars == 0 else max(0, chars - used),
+        "subscription": sub,
+        "usage_history": get_usage_history(user["id"], 7),
+    }
+
+
+
+@app.get("/account", response_class=HTMLResponse)
+def account_page():
+    return FileResponse(os.path.join(BASE_DIR, "static", "pages", "account.html"), media_type="text/html")

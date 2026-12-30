@@ -388,6 +388,88 @@
     transition:transform .3s; z-index:100; pointer-events:none;
   }
   .toast.show { transform:translateX(-50%) translateY(0); }
+
+  .account-btn {
+    position:absolute; top:0; right:0;
+    width:38px; height:38px; border-radius:10px;
+    background:var(--surface2); border:1px solid var(--border);
+    color:var(--text); font-size:18px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .account-btn:active { transform:scale(0.94); }
+  .modal-overlay {
+    display:none; position:fixed; inset:0;
+    background:rgba(0,0,0,0.75); z-index:1000;
+    align-items:center; justify-content:center; padding:16px;
+    overflow-y:auto;
+  }
+  .modal-overlay.show { display:flex; }
+  .modal {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:20px; width:100%; max-width:440px;
+    max-height:92vh; overflow-y:auto; padding:20px;
+  }
+  .modal-header {
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:16px;
+  }
+  .modal-header h2 { font-size:20px; font-weight:800; margin:0; }
+  .modal-close {
+    width:32px; height:32px; border-radius:8px;
+    background:var(--surface2); border:1px solid var(--border);
+    color:var(--muted); font-size:18px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .modal input {
+    width:100%; padding:12px 14px; margin-bottom:10px;
+    background:var(--surface2); border:1px solid var(--border);
+    border-radius:12px; color:var(--text); font-family:inherit;
+    font-size:14px; outline:none; box-sizing:border-box;
+  }
+  .modal input:focus { border-color:var(--primary); }
+  .modal button.primary {
+    width:100%; padding:13px; border:none; border-radius:12px;
+    background:linear-gradient(135deg,var(--primary-dark),var(--purple));
+    color:#fff; font-family:inherit; font-size:15px; font-weight:700;
+    cursor:pointer;
+  }
+  .modal button.secondary {
+    width:100%; padding:11px; margin-top:8px; border:1px solid var(--border);
+    border-radius:12px; background:var(--surface2); color:var(--text);
+    font-family:inherit; font-size:14px; font-weight:600; cursor:pointer;
+  }
+  .modal a { color:var(--primary); text-decoration:none; }
+  .modal .hint { text-align:center; font-size:12px; color:var(--muted); margin-top:10px; }
+  .account-info {
+    background:var(--surface2); border-radius:14px; padding:14px;
+    margin-bottom:14px; font-size:14px;
+  }
+  .account-info .row {
+    display:flex; justify-content:space-between;
+    padding:6px 0; border-bottom:1px solid rgba(148,163,184,0.08);
+  }
+  .account-info .row:last-child { border-bottom:none; }
+  .account-info .row .label { color:var(--muted); }
+  .account-info .row .value { font-weight:700; color:var(--text); }
+  .account-info .row .value.green { color:var(--success); }
+  .plans-section { margin-top:16px; }
+  .plans-section h3 { font-size:15px; font-weight:700; margin-bottom:12px; }
+  .plan-card {
+    background:var(--surface2); border:1px solid var(--border);
+    border-radius:14px; padding:14px; margin-bottom:10px;
+  }
+  .plan-card .plan-title { font-size:15px; font-weight:800; margin-bottom:4px; }
+  .plan-card .plan-price { font-size:14px; color:var(--primary); font-weight:700; margin-bottom:4px; }
+  .plan-card .plan-chars { font-size:12px; color:var(--muted); margin-bottom:10px; }
+  .plan-card .plan-btn {
+    width:100%; padding:10px; border:none; border-radius:10px;
+    background:var(--primary-dark); color:#fff; font-family:inherit;
+    font-size:13px; font-weight:700; cursor:pointer;
+  }
+  .plan-card .plan-btn:disabled {
+    background:var(--surface); color:var(--muted);
+    cursor:not-allowed; border:1px solid var(--border);
+  }
 </style>
 
     <link rel="manifest" href="/static/manifest.json">
@@ -401,6 +483,7 @@
       <span class="dot"></span>
       <span id="statusText">بررسی...</span>
     </div>
+    <button class="account-btn" id="accountBtn" onclick="openAccountModal()" title="حساب من">👤</button>
     <div class="logo">
       <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
@@ -563,6 +646,9 @@
 
 <p class="info-note">
   ساخته‌شده با ❤️ برای فارسی‌زبانان<br>
+  <a href="/pricing">💎 تعرفه‌ها</a> ·
+  <a href="/terms">شرایط استفاده</a> ·
+  <a href="/privacy">حریم خصوصی</a> ·
   <a href="/errors">راهنمای خطاها</a>
 </p>
 
@@ -984,6 +1070,200 @@
   renderPron();
   updateCounter();
   updatePronPreview();
+
+// ============ Account & Auth ============
+function getToken() { return localStorage.getItem('parsgoo_token'); }
+function setToken(t) { localStorage.setItem('parsgoo_token', t); }
+function clearToken() { localStorage.removeItem('parsgoo_token'); }
+
+const _origFetch = window.fetch;
+window.fetch = function(url, opts) {
+  opts = opts || {};
+  if (typeof url === 'string' && url.startsWith('/api/') && !url.startsWith('/api/auth/')) {
+    const tk = getToken();
+    if (tk) {
+      opts.headers = opts.headers || {};
+      if (opts.headers instanceof Headers) {
+        opts.headers.set('Authorization', 'Bearer ' + tk);
+      } else {
+        opts.headers['Authorization'] = 'Bearer ' + tk;
+      }
+    }
+  }
+  return _origFetch(url, opts);
+};
+
+function openAccountModal() {
+  document.getElementById('accountModal').classList.add('show');
+  const token = getToken();
+  if (token) { loadAccount(); }
+  else {
+    document.getElementById('authForms').style.display = 'block';
+    document.getElementById('accountInfo').style.display = 'none';
+  }
+  loadPlans();
+}
+function closeAccountModal() {
+  document.getElementById('accountModal').classList.remove('show');
+}
+function showSignup() {
+  document.getElementById('loginForm').style.display = 'none';
+  document.getElementById('signupForm').style.display = 'block';
+}
+function showLogin() {
+  document.getElementById('signupForm').style.display = 'none';
+  document.getElementById('loginForm').style.display = 'block';
+}
+
+async function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  if (!email || !password) { showToast('ایمیل و رمز را وارد کن'); return; }
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({email, password})
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'خطا');
+    setToken(data.token);
+    loadAccount();
+    showToast('خوش آمدید!');
+  } catch(e) { showToast('خطا: ' + e.message); }
+}
+
+async function doSignup() {
+  const email = document.getElementById('signupEmail').value.trim();
+  const password = document.getElementById('signupPassword').value;
+  if (!email || password.length < 8) { showToast('ایمیل و رمز ۸+ کاراکتر'); return; }
+  try {
+    const res = await fetch('/api/auth/signup', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({email, password})
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'خطا');
+    if (data.token) {
+      setToken(data.token); loadAccount(); showToast('ثبت‌نام شدید!');
+    } else {
+      const lr = await fetch('/api/auth/login', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({email, password})
+      });
+      const ld = await lr.json();
+      if (lr.ok && ld.token) { setToken(ld.token); loadAccount(); showToast('ثبت‌نام و ورود موفق!'); }
+    }
+  } catch(e) { showToast('خطا: ' + e.message); }
+}
+
+function doLogout() {
+  clearToken();
+  document.getElementById('authForms').style.display = 'block';
+  document.getElementById('accountInfo').style.display = 'none';
+  showToast('خارج شدید');
+}
+
+async function loadAccount() {
+  const token = getToken();
+  if (!token) return;
+  try {
+    const res = await fetch('/api/auth/me', {headers: {'Authorization': 'Bearer ' + token}});
+    if (!res.ok) { clearToken(); showLogin(); return; }
+    const d = await res.json();
+    document.getElementById('authForms').style.display = 'none';
+    document.getElementById('accountInfo').style.display = 'block';
+    document.getElementById('accEmail').textContent = d.email;
+    const planNames = {free:'رایگان', basic:'پایه', pro:'حرفه‌ای'};
+    const pn = d.plan_name || 'free';
+    document.getElementById('accPlan').textContent = planNames[pn] || pn;
+    document.getElementById('accQuota').textContent = d.quota === 0 ? 'نامحدود' : toFa(d.quota);
+    document.getElementById('accUsed').textContent = toFa(d.used_today || 0);
+    document.getElementById('accRemaining').textContent = d.quota === 0 ? 'نامحدود' : toFa(d.remaining || 0);
+    loadMyPayments();
+  } catch(e) { console.error(e); }
+}
+
+async function loadPlans() {
+  try {
+    const res = await fetch('/api/plans');
+    const d = await res.json();
+    const list = document.getElementById('plansList');
+    list.innerHTML = '';
+    d.plans.forEach(p => {
+      const div = document.createElement('div');
+      div.className = 'plan-card';
+      const price = p.price_toman === 0 ? 'رایگان' : toFa(p.price_toman) + ' تومان / ماه';
+      const chars = p.daily_chars === 0 ? 'نامحدود' : toFa(p.daily_chars) + ' کاراکتر روزانه';
+      div.innerHTML =
+        '<div class="plan-title">' + p.title + '</div>' +
+        '<div class="plan-price">' + price + '</div>' +
+        '<div class="plan-chars">' + chars + '</div>' +
+        '<button class="plan-btn" ' + (p.price_toman === 0 ? 'disabled' : '') +
+        ' onclick="requestUpgrade(' + p.id + ')">' +
+        (p.price_toman === 0 ? 'پلن فعلی' : 'درخواست ارتقا') + '</button>';
+      list.appendChild(div);
+    });
+  } catch(e) { console.error(e); }
+}
+
+async function requestUpgrade(planId) {
+  if (!getToken()) { showToast('ابتدا وارد حساب شوید'); return; }
+  try {
+    const res = await fetch('/api/payments/request', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({plan_id: planId})
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      const msgs = {'E5001': 'ابتدا وارد حساب شوید'};
+      showToast(msgs[data.detail] || data.detail || 'خطا در ثبت درخواست');
+      return;
+    }
+    if (data.duplicate) {
+      showToast('درخواست قبلی شما در انتظار تأیید است');
+    } else {
+      showToast('درخواست ثبت شد؛ به زودی فعال می‌شود');
+    }
+    loadMyPayments();
+  } catch(e) {
+    showToast('خطا: ' + e.message);
+  }
+}
+
+async function loadMyPayments() {
+  if (!getToken()) return;
+  try {
+    const res = await fetch('/api/my/payments');
+    if (!res.ok) return;
+    const data = await res.json();
+    const list = document.getElementById('myPaymentsList');
+    if (!list) return;
+    if (!data.payments || !data.payments.length) {
+      list.innerHTML = '<div class="hint" style="margin-top:8px">هنوز پرداختی نداری</div>';
+      return;
+    }
+    const statusLabels = {pending:'در انتظار تأیید', paid:'موفق', failed:'ناموفق'};
+    const statusColors = {pending:'#fbbf24', paid:'#34d399', failed:'#f87171'};
+    let rowsHtml = '';
+    data.payments.forEach(p => {
+      const st = p.status;
+      const color = statusColors[st] || '#94a3b8';
+      const stLabel = statusLabels[st] || st;
+      const date = (p.created_at || '').slice(0, 10);
+      rowsHtml += '<div class="row" style="padding:8px 0; border-bottom:1px solid rgba(148,163,184,0.08)">' +
+        '<span class="label">' + p.plan_title + ' — ' + toFa(p.amount_toman) + ' تومان</span>' +
+        '<span class="value" style="color:' + color + '">' + stLabel + '</span>' +
+        '</div>';
+    });
+    list.innerHTML = rowsHtml;
+  } catch(e) { console.error(e); }
+}
+
+document.addEventListener('click', (e) => {
+  const modal = document.getElementById('accountModal');
+  if (modal && e.target === modal) modal.classList.remove('show');
+});
 </script>
 
 <script>
@@ -991,5 +1271,47 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/static/sw.js").catch((e) => console.log("SW failed", e));
 }
 </script>
+
+<div class="modal-overlay" id="accountModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>👤 حساب من</h2>
+      <button class="modal-close" onclick="closeAccountModal()">×</button>
+    </div>
+    <div id="authForms">
+      <div id="loginForm">
+        <input id="loginEmail" type="email" placeholder="ایمیل" autocomplete="email">
+        <input id="loginPassword" type="password" placeholder="رمز عبور" autocomplete="current-password">
+        <button class="primary" onclick="doLogin()">ورود</button>
+        <p class="hint">حساب ندارید؟ <a href="#" onclick="event.preventDefault();showSignup()">ثبت‌نام کنید</a></p>
+      </div>
+      <div id="signupForm" style="display:none">
+        <input id="signupEmail" type="email" placeholder="ایمیل" autocomplete="email">
+        <input id="signupPassword" type="password" placeholder="رمز عبور (حداقل ۸ کاراکتر)" autocomplete="new-password">
+        <button class="primary" onclick="doSignup()">ثبت‌نام</button>
+        <p class="hint">حساب دارید؟ <a href="#" onclick="event.preventDefault();showLogin()">وارد شوید</a></p>
+      </div>
+    </div>
+    <div id="accountInfo" style="display:none">
+      <div class="account-info">
+        <div class="row"><span class="label">ایمیل</span><span class="value" id="accEmail"></span></div>
+        <div class="row"><span class="label">پلن</span><span class="value green" id="accPlan"></span></div>
+        <div class="row"><span class="label">سهمیه روزانه</span><span class="value" id="accQuota"></span></div>
+        <div class="row"><span class="label">استفاده امروز</span><span class="value" id="accUsed"></span></div>
+        <div class="row"><span class="label">باقی‌مانده</span><span class="value green" id="accRemaining"></span></div>
+      </div>
+      <a href="/account" class="secondary" style="display:block; text-align:center; text-decoration:none; margin-bottom:8px;">📊 مشاهده جزئیات و آمار</a>
+      <button class="secondary" onclick="doLogout()">خروج از حساب</button>
+    </div>
+    <div class="plans-section">
+      <h3>💎 پلن‌ها</h3>
+      <div id="plansList"></div>
+    </div>
+    <div class="plans-section">
+      <h3>🧾 پرداخت‌های من</h3>
+      <div id="myPaymentsList"><div class="hint" style="margin-top:8px">هنوز پرداختی نداری</div></div>
+    </div>
+  </div>
+</div>
 </body>
 </html>

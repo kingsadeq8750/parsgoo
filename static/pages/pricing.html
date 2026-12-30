@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تعرفه‌ها | پارس‌گو</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  :root {
+    --primary:#818cf8; --primary-dark:#6366f1; --purple:#a78bfa;
+    --bg:#0a0f1e; --surface:#131a2e; --surface2:#1a2338;
+    --border:rgba(148,163,184,0.12); --text:#f8fafc; --muted:#94a3b8;
+    --success:#34d399; --error:#f87171;
+  }
+  body { font-family:'Vazirmatn',Tahoma,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; padding:24px 16px; }
+  body::before {
+    content:''; position:fixed; top:-30%; right:-25%; width:550px; height:550px;
+    background:radial-gradient(circle, rgba(99,102,241,.28), transparent 70%);
+    pointer-events:none; z-index:0;
+  }
+  .container { max-width:960px; margin:0 auto; position:relative; z-index:1; }
+  .back { display:inline-flex; align-items:center; gap:6px; color:var(--primary); text-decoration:none; font-size:14px; font-weight:600; margin-bottom:24px; padding:8px 14px; background:var(--surface); border:1px solid var(--border); border-radius:10px; }
+  h1 { font-size:28px; font-weight:800; text-align:center; margin-bottom:10px;
+    background:linear-gradient(135deg,#fff 30%,var(--purple));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+  }
+  .lead { text-align:center; color:var(--muted); font-size:14px; margin-bottom:32px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; margin-bottom:32px; }
+  .plan { background:var(--surface); border:1px solid var(--border); border-radius:20px; padding:22px; position:relative; transition:all .2s; }
+  .plan:hover { border-color:var(--primary); }
+  .plan.featured { border-color:var(--purple); box-shadow:0 8px 30px rgba(167,139,250,.25); }
+  .plan.featured::after {
+    content:'محبوب‌ترین'; position:absolute; top:-10px; left:20px;
+    background:linear-gradient(135deg,var(--primary-dark),var(--purple));
+    color:#fff; padding:4px 12px; border-radius:20px; font-size:11px; font-weight:700;
+  }
+  .plan-title { font-size:18px; font-weight:800; margin-bottom:8px; }
+  .plan-price { font-size:26px; font-weight:800; color:var(--primary); margin-bottom:4px; }
+  .plan-price .unit { font-size:13px; color:var(--muted); font-weight:400; }
+  .plan-chars { font-size:13px; color:var(--muted); margin-bottom:18px; padding-bottom:18px; border-bottom:1px solid var(--border); }
+  .plan-features { list-style:none; margin-bottom:20px; }
+  .plan-features li { font-size:13px; padding:6px 0; color:var(--text); display:flex; align-items:center; gap:8px; }
+  .plan-features li::before { content:'✓'; color:var(--success); font-weight:800; }
+  .plan-btn {
+    width:100%; padding:12px; border:none; border-radius:12px;
+    background:linear-gradient(135deg,var(--primary-dark),var(--purple));
+    color:#fff; font-family:inherit; font-size:14px; font-weight:700; cursor:pointer;
+  }
+  .plan-btn:disabled { background:var(--surface2); color:var(--muted); cursor:not-allowed; }
+  .plan-btn:active { transform:scale(.98); }
+  .info-box { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:18px; margin-top:24px; }
+  .info-box h3 { font-size:15px; margin-bottom:10px; }
+  .info-box p { font-size:13px; color:var(--muted); line-height:1.9; }
+  .footer { text-align:center; margin-top:32px; font-size:12px; color:var(--muted); }
+  .footer a { color:var(--primary); text-decoration:none; margin:0 8px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <a href="/" class="back">→ بازگشت</a>
+  <h1>💎 تعرفه‌های پارس‌گو</h1>
+  <p class="lead">پلن مناسب خودت رو انتخاب کن و از تبدیل متن به گفتار فارسی با کیفیت لذت ببر</p>
+
+  <div class="grid" id="plansGrid">
+    <div style="text-align:center; padding:40px; color:var(--muted)">در حال بارگذاری...</div>
+  </div>
+
+  <div class="info-box">
+    <h3>💡 سوالات متداول</h3>
+    <p>
+      <strong>چطور پرداخت کنم؟</strong> پلن رو انتخاب کن، بعد از ثبت درخواست شماره کارت بهت نمایش داده می‌شه. واریز کن و ظرف ۲۴ ساعت فعال می‌شه.<br>
+      <strong>سهمیه روزانه چطور حساب می‌شه؟</strong> هر روز صفر می‌شه. مثلاً با پلن پایه، هر روز ۵۰ هزار کاراکتر مجاز داری.<br>
+      <strong>اگه سهمیه تموم بشه چی؟</strong> می‌تونی صبر کنی تا فردا، یا پلن بالاتر بگیری.<br>
+      <strong>لغو اشتراک چطوره؟</strong> اشتراک‌ها ماهانه‌ان و خودکار تمدید نمی‌شن. بعد از انقضا، به پلن رایگان برمی‌گردی.
+    </p>
+  </div>
+
+  <p class="footer">
+    <a href="/">صفحه اصلی</a> ·
+    <a href="/terms">شرایط استفاده</a> ·
+    <a href="/privacy">حریم خصوصی</a>
+  </p>
+</div>
+
+<script>
+const faDigits = ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'];
+const toFa = n => String(n).replace(/\d/g, d => faDigits[d]);
+
+const FEATURES = {
+  free: ['۵,۰۰۰ کاراکتر در روز', 'صدای مرد و زن', 'دیکشنری تلفظ', 'تاریخچه ۱۰ صدا'],
+  basic: ['۵۰,۰۰۰ کاراکتر در روز', 'همه امکانات رایگان', 'اولویت در صف پردازش', 'پشتیبانی ایمیلی'],
+  pro: ['کاراکتر نامحدود', 'همه امکانات پایه', 'اولویت بالا', 'پشتیبانی اختصاصی'],
+};
+
+async function loadPlans() {
+  try {
+    const [plansRes, meRes] = await Promise.all([
+      fetch('/api/plans'),
+      fetch('/api/auth/me', { headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('parsgoo_token') || '') } })
+    ]);
+    const plansData = await plansRes.json();
+    let currentPlan = null;
+    if (meRes.ok) {
+      const me = await meRes.json();
+      currentPlan = me.plan_name;
+    }
+
+    const grid = document.getElementById('plansGrid');
+    grid.innerHTML = '';
+    plansData.plans.forEach(p => {
+      const isCurrent = currentPlan === p.name;
+      const featured = p.name === 'basic' ? ' featured' : '';
+      const price = p.price_toman === 0 ? 'رایگان' : toFa(p.price_toman) + ' <span class="unit">تومان / ماه</span>';
+      const chars = p.daily_chars === 0 ? 'نامحدود' : toFa(p.daily_chars) + ' کاراکتر در روز';
+      const features = FEATURES[p.name] || [];
+      let featuresHtml = '';
+      features.forEach(f => { featuresHtml += '<li>' + f + '</li>'; });
+
+      const div = document.createElement('div');
+      div.className = 'plan' + featured;
+      div.innerHTML = `
+        <div class="plan-title">${p.title}</div>
+        <div class="plan-price">${price}</div>
+        <div class="plan-chars">${chars}</div>
+        <ul class="plan-features">${featuresHtml}</ul>
+        <button class="plan-btn" ${isCurrent || p.price_toman === 0 ? 'disabled' : ''} onclick="selectPlan(${p.id})">
+          ${isCurrent ? 'پلن فعلی' : (p.price_toman === 0 ? 'رایگان' : 'انتخاب و پرداخت')}
+        </button>
+      `;
+      grid.appendChild(div);
+    });
+  } catch(e) {
+    document.getElementById('plansGrid').innerHTML = '<div style="text-align:center; padding:40px; color:var(--error)">خطا در بارگذاری</div>';
+  }
+}
+
+async function selectPlan(planId) {
+  const token = localStorage.getItem('parsgoo_token');
+  if (!token) {
+    alert('برای خرید ابتدا وارد حساب خود شوید');
+    window.location.href = '/';
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/payments/request', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ plan_id: planId })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      alert('خطا: ' + (data.detail || 'نامشخص'));
+      return;
+    }
+
+    const infoRes = await fetch('/api/payment-info');
+    const info = await infoRes.json();
+
+    alert(
+      '✅ درخواست ثبت شد!\n\n' +
+      '💰 مبلغ: ' + toFa(data.amount_toman) + ' تومان\n' +
+      '💳 شماره کارت: ' + info.card_number + '\n' +
+      '👤 صاحب حساب: ' + info.card_holder + '\n\n' +
+      '⚠️ لطفاً مبلغ را به شماره کارت بالا واریز کنید و شماره پیگیری را برای پشتیبانی (' + info.support_telegram + ') ارسال کنید.\n\n' +
+      '⏱️ اشتراک شما ظرف ۲۴ ساعت فعال می‌شود.'
+    );
+    loadPlans();
+  } catch(e) {
+    alert('خطا در ارتباط با سرور');
+  }
+}
+
+loadPlans();
+</script>
+</body>
+</html>

@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حساب من | پارس‌گو</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  :root {
+    --primary:#818cf8; --primary-dark:#6366f1; --purple:#a78bfa;
+    --bg:#0a0f1e; --surface:#131a2e; --surface2:#1a2338;
+    --border:rgba(148,163,184,0.12); --text:#f8fafc; --muted:#94a3b8;
+    --success:#34d399; --error:#f87171; --warn:#fbbf24;
+  }
+  body { font-family:'Vazirmatn',Tahoma,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; padding:24px 16px 60px; }
+  body::before {
+    content:''; position:fixed; top:-30%; right:-25%; width:550px; height:550px;
+    background:radial-gradient(circle, rgba(99,102,241,.28), transparent 70%);
+    pointer-events:none; z-index:0;
+  }
+  .container { max-width:480px; margin:0 auto; position:relative; z-index:1; }
+  .back { display:inline-flex; align-items:center; gap:6px; color:var(--primary); text-decoration:none; font-size:14px; font-weight:600; margin-bottom:20px; padding:8px 14px; background:var(--surface); border:1px solid var(--border); border-radius:10px; }
+  h1 { font-size:22px; font-weight:800; margin-bottom:6px; }
+  .email { color:var(--muted); font-size:13px; margin-bottom:20px; }
+
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:16px; margin-bottom:12px; }
+  .card-title { font-size:13px; color:var(--muted); margin-bottom:12px; font-weight:600; }
+
+  .plan-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .plan-name { font-size:18px; font-weight:800; }
+  .plan-badge { padding:4px 10px; border-radius:8px; font-size:11px; font-weight:700; }
+  .plan-badge.free { background:rgba(148,163,184,.15); color:var(--muted); }
+  .plan-badge.basic { background:rgba(99,102,241,.2); color:var(--primary); }
+  .plan-badge.pro { background:rgba(167,139,250,.2); color:var(--purple); }
+  .plan-meta { font-size:12px; color:var(--muted); line-height:1.8; }
+  .plan-meta strong { color:var(--text); }
+  .countdown { color:var(--warn); font-weight:700; }
+
+  .progress-bar { height:10px; background:var(--surface2); border-radius:6px; overflow:hidden; margin:8px 0 6px; }
+  .progress-fill { height:100%; background:linear-gradient(to left, var(--primary-dark), var(--purple)); transition:width .4s; }
+  .progress-fill.warn { background:linear-gradient(to left, #f59e0b, #fbbf24); }
+  .progress-fill.danger { background:linear-gradient(to left, #dc2626, #f87171); }
+  .quota-text { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); }
+  .quota-text strong { color:var(--text); }
+
+  .chart { display:flex; align-items:flex-end; justify-content:space-between; height:120px; gap:6px; padding-top:12px; }
+  .chart-bar { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; height:100%; justify-content:flex-end; }
+  .chart-bar .bar {
+    width:100%; max-width:32px; border-radius:6px 6px 0 0;
+    background:linear-gradient(to top, var(--primary-dark), var(--purple));
+    min-height:4px; transition:height .3s;
+  }
+  .chart-bar .bar.today { background:linear-gradient(to top, #34d399, #6ee7b7); }
+  .chart-bar .bar.zero { background:var(--surface2); }
+  .chart-bar .label { font-size:9px; color:var(--muted); text-align:center; white-space:nowrap; overflow:hidden; }
+  .chart-bar .val { font-size:9px; color:var(--text); font-weight:700; }
+
+  .alert { padding:12px 14px; border-radius:12px; margin-bottom:12px; font-size:13px; font-weight:600; line-height:1.8; }
+  .alert.warn { background:rgba(251,191,36,.1); border:1px solid rgba(251,191,36,.3); color:var(--warn); }
+  .alert.danger { background:rgba(248,113,113,.1); border:1px solid rgba(248,113,113,.3); color:var(--error); }
+
+  .actions { display:flex; gap:8px; margin-top:12px; }
+  .action-btn {
+    flex:1; display:flex; align-items:center; justify-content:center; gap:6px;
+    padding:12px; background:var(--surface2); border:1px solid var(--border);
+    border-radius:12px; color:var(--text); text-decoration:none;
+    font-family:inherit; font-size:13px; font-weight:600; cursor:pointer;
+    transition:all .2s;
+  }
+  .action-btn:hover, .action-btn:active { background:var(--surface); transform:scale(0.98); }
+  .action-btn.primary { background:linear-gradient(135deg,var(--primary-dark),var(--purple)); border-color:transparent; color:#fff; }
+
+  .loading { text-align:center; padding:40px; color:var(--muted); }
+  .error-box { text-align:center; padding:40px; color:var(--error); }
+  .error-box a { display:inline-block; margin-top:16px; padding:10px 20px; background:var(--primary-dark); color:#fff; text-decoration:none; border-radius:10px; font-size:13px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <a href="/" class="back">→ بازگشت</a>
+  <h1>👤 حساب من</h1>
+  <div class="email" id="userEmail">در حال بارگذاری...</div>
+
+  <div id="content" style="display:none">
+    <div id="alerts"></div>
+
+    <div class="card">
+      <div class="card-title">💎 پلن فعلی</div>
+      <div class="plan-header">
+        <div class="plan-name" id="planTitle"></div>
+        <div class="plan-badge" id="planBadge"></div>
+      </div>
+      <div class="plan-meta" id="planMeta"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📊 مصرف امروز</div>
+      <div class="progress-bar"><div class="progress-fill" id="quotaFill"></div></div>
+      <div class="quota-text">
+        <span>مصرف: <strong id="usedText"></strong></span>
+        <span>باقی‌مانده: <strong id="remainText"></strong></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📈 مصرف ۷ روز اخیر</div>
+      <div class="chart" id="chart"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🔗 دسترسی سریع</div>
+      <div class="actions">
+        <a href="/pricing" class="action-btn primary">💎 تعرفه‌ها</a>
+        <a href="/" class="action-btn">🎤 تبدیل به صدا</a>
+      </div>
+      <div class="actions">
+        <a href="/terms" class="action-btn">📜 شرایط استفاده</a>
+        <a href="/privacy" class="action-btn">🔒 حریم خصوصی</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="errorBox" class="error-box" style="display:none">
+    <div id="errorMsg"></div>
+    <a href="/">بازگشت به صفحه اصلی</a>
+  </div>
+
+  <div id="loadingBox" class="loading">در حال بارگذاری...</div>
+</div>
+
+<script>
+const faDigits = ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'];
+const toFa = n => String(n).replace(/\d/g, d => faDigits[d]);
+const fmtNum = n => toFa(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','));
+
+const PLAN_LABELS = {free:'رایگان', basic:'پایه', pro:'حرفه‌ای'};
+
+function getToken() { return localStorage.getItem('parsgoo_token'); }
+
+async function loadAccount() {
+  const token = getToken();
+  if (!token) {
+    window.location.href = '/';
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/account', {
+      headers: {'Authorization': 'Bearer ' + token}
+    });
+
+    if (!res.ok) {
+      if (res.status === 401 || res.status === 500) {
+        localStorage.removeItem('parsgoo_token');
+        window.location.href = '/';
+        return;
+      }
+      throw new Error('خطا در بارگذاری');
+    }
+
+    const d = await res.json();
+    render(d);
+  } catch(e) {
+    document.getElementById('loadingBox').style.display = 'none';
+    document.getElementById('errorBox').style.display = 'block';
+    document.getElementById('errorMsg').textContent = 'خطا در ارتباط با سرور';
+  }
+}
+
+function render(d) {
+  document.getElementById('loadingBox').style.display = 'none';
+  document.getElementById('content').style.display = 'block';
+  document.getElementById('userEmail').textContent = d.email;
+
+  // Plan
+  document.getElementById('planTitle').textContent = d.plan_title;
+  const badge = document.getElementById('planBadge');
+  badge.textContent = PLAN_LABELS[d.plan_name] || d.plan_name;
+  badge.className = 'plan-badge ' + d.plan_name;
+
+  // Plan meta
+  let metaHtml = '';
+  if (d.subscription) {
+    const exp = new Date(d.subscription.expires_at);
+    const now = new Date();
+    const daysLeft = Math.max(0, Math.ceil((exp - now) / (1000 * 60 * 60 * 24)));
+    const expStr = d.subscription.expires_at.slice(0, 10);
+    metaHtml += 'انقضا: <strong>' + expStr + '</strong>';
+    if (daysLeft <= 7) {
+      metaHtml += ' · <span class="countdown">' + toFa(daysLeft) + ' روز مانده</span>';
+    } else {
+      metaHtml += ' · ' + toFa(daysLeft) + ' روز مانده';
+    }
+  } else {
+    metaHtml += 'پلن رایگان — بدون تاریخ انقضا';
+  }
+  document.getElementById('planMeta').innerHTML = metaHtml;
+
+  // Quota
+  const isUnlimited = d.daily_chars === 0;
+  if (isUnlimited) {
+    document.getElementById('usedText').textContent = fmtNum(d.used_today);
+    document.getElementById('remainText').textContent = 'نامحدود';
+    document.getElementById('quotaFill').style.width = '0%';
+    document.getElementById('quotaFill').classList.add('warn');
+  } else {
+    const pct = Math.min(100, (d.used_today / d.daily_chars) * 100);
+    document.getElementById('usedText').textContent = fmtNum(d.used_today) + ' / ' + fmtNum(d.daily_chars);
+    document.getElementById('remainText').textContent = fmtNum(d.remaining);
+    const fill = document.getElementById('quotaFill');
+    fill.style.width = pct + '%';
+    fill.classList.remove('warn', 'danger');
+    if (pct >= 90) fill.classList.add('danger');
+    else if (pct >= 70) fill.classList.add('warn');
+  }
+
+  // Alerts
+  const alerts = [];
+  if (!isUnlimited && d.remaining < d.daily_chars * 0.1 && d.daily_chars > 0) {
+    alerts.push('⚠️ سهمیه امروزت تقریباً تموم شده. برای مصرف بیشتر، فردا برگرد یا پلن بالاتر بگیر.');
+  }
+  if (d.subscription) {
+    const exp = new Date(d.subscription.expires_at);
+    const now = new Date();
+    const daysLeft = Math.ceil((exp - now) / (1000 * 60 * 60 * 24));
+    if (daysLeft > 0 && daysLeft <= 3) {
+      alerts.push('⏳ فقط ' + toFa(daysLeft) + ' روز تا پایان پلن باقی مونده. برای تمدید به صفحه تعرفه‌ها برو.');
+    }
+  }
+  const alertsEl = document.getElementById('alerts');
+  alertsEl.innerHTML = alerts.map(a => '<div class="alert warn">' + a + '</div>').join('');
+
+  // Chart
+  const hist = d.usage_history || [];
+  const max = Math.max(1, ...hist.map(x => x.chars_used));
+  const chart = document.getElementById('chart');
+  chart.innerHTML = '';
+  hist.forEach((x, idx) => {
+    const h = x.chars_used === 0 ? 0 : Math.max(8, (x.chars_used / max) * 100);
+    const isToday = idx === hist.length - 1;
+    const cls = (x.chars_used === 0 ? 'bar zero' : 'bar') + (isToday && x.chars_used > 0 ? ' today' : '');
+    const shortLabel = x.label.replace('روز پیش', 'ر.پ');
+    chart.innerHTML +=
+      '<div class="chart-bar">' +
+        (x.chars_used > 0 ? '<div class="val">' + fmtNum(x.chars_used) + '</div>' : '') +
+        '<div class="' + cls + '" style="height:' + h + '%"></div>' +
+        '<div class="label">' + shortLabel + '</div>' +
+      '</div>';
+  });
+}
+
+loadAccount();
+</script>
+</body>
+</html>
