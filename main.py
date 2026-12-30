@@ -22,6 +22,7 @@ from billing import (
 from admin import router as admin_router
 from errors import ERRORS
 from db import init_db
+from auth import ensure_auth_schema, change_password, logout_all_sessions
 from auth import (
     create_user, get_user_by_email, get_user_by_id,
     verify_password, create_token, decode_token,
@@ -100,6 +101,7 @@ def get_current_user(authorization: str = Header(None)):
 @app.on_event("startup")
 def startup():
     ensure_billing_tables()
+    ensure_auth_schema()
     try:
         init_db()
         logger.info("Database initialized")
@@ -390,3 +392,26 @@ def api_account(user=Depends(get_current_user)):
 @app.get("/account", response_class=HTMLResponse)
 def account_page():
     return FileResponse(os.path.join(BASE_DIR, "static", "pages", "account.html"), media_type="text/html")
+
+
+class ChangePasswordIn(BaseModel):
+    old_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+@app.post("/api/auth/change-password")
+def api_change_password(body: ChangePasswordIn, user=Depends(get_current_user)):
+    if not user:
+        raise error_http("E5001")
+    ok = change_password(user["id"], body.old_password, body.new_password)
+    if not ok:
+        raise HTTPException(status_code=400, detail="رمز فعلی نادرست است")
+    return {"ok": True, "message": "رمز تغییر کرد. لطفاً دوباره وارد شوید."}
+
+
+@app.post("/api/auth/logout-all")
+def api_logout_all(user=Depends(get_current_user)):
+    if not user:
+        raise error_http("E5001")
+    logout_all_sessions(user["id"])
+    return {"ok": True}
