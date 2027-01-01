@@ -1,4 +1,5 @@
 import os
+import shutil
 import base64
 from fastapi import APIRouter, Request, Form
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -389,3 +390,38 @@ async def reject_payment_endpoint(request: Request, payment_id: int):
         return RedirectResponse("/admin/payments?msg=cancelled", status_code=303)
     except Exception:
         return RedirectResponse("/admin/payments?msg=error", status_code=303)
+
+
+@router.get("/stats/disk")
+def disk_stats(request: Request):
+    ok, err = _check_auth(request)
+    if ok is not True:
+        return _unauth_response(err)
+
+    try:
+        total, used, free = shutil.disk_usage("/")
+    except Exception:
+        return JSONResponse({"error": "cannot read disk stats"}, status_code=500)
+
+    # آمار فایل‌های صوتی داخل container
+    audio_dir = "/app/audio"
+    audio_count = 0
+    audio_size = 0
+    if os.path.exists(audio_dir):
+        try:
+            for f in os.listdir(audio_dir):
+                p = os.path.join(audio_dir, f)
+                if os.path.isfile(p):
+                    audio_size += os.path.getsize(p)
+                    audio_count += 1
+        except Exception:
+            pass
+
+    return {
+        "disk_total_gb": round(total / (1024**3), 2),
+        "disk_used_gb": round(used / (1024**3), 2),
+        "disk_free_gb": round(free / (1024**3), 2),
+        "disk_percent": round(used / total * 100, 1),
+        "audio_files": audio_count,
+        "audio_size_mb": round(audio_size / (1024**2), 2),
+    }

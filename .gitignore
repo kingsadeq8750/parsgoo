@@ -12,3 +12,5 @@ models/
 docker-compose.yml.bak
 *.bak.*
 *.bak
+backups/
+scripts/*.log
