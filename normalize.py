@@ -89,3 +89,62 @@ def normalize_persian(text: str) -> str:
     text = re.sub(r'\d+(?:\.\d+)?', lambda m: _number_str_to_words(m.group(0)), text)
     text = re.sub(r'\s+', ' ', text).strip()
     return text
+
+
+# ============================================================
+# 🎤 تکنیک مکث (Pause Technique) برای Edge TTS
+# ============================================================
+# قوانین مکث (تقریبی روی Edge TTS):
+#   [متن] یا (متن)  → مکث کوتاه (~0.25s) با ویرگول فارسی
+#   {متن}           → مکث متوسط (~0.5s) با نقطه
+#   — یا –          → مکث متوسط (~0.5s)
+#   ... (سه‌نقطه)   → مکث بلند (~0.7s)
+#   .... (چهار+)    → مکث خیلی بلند (~1.5s)
+#   | (لوله)        → مکث کوتاه
+#   / بین کلمات     → مکث کوتاه (نه در URL/مسیر)
+# ============================================================
+
+def apply_pauses(text: str) -> str:
+    import re as _re
+
+    # ۱. براکت‌ها → مکث کوتاه
+    text = _re.sub(r'\[[^\]]*\]', ' ، ', text)
+    text = _re.sub(r'\([^)]*\)', ' ، ', text)
+
+    # ۲. آکولاد → مکث متوسط
+    text = _re.sub(r'\{[^}]*\}', ' . ', text)
+
+    # ۳. خط تیره بلند → مکث متوسط
+    text = _re.sub(r'[—–]+', ' . ', text)
+
+    # ۴. سه‌نقطه و بیشتر
+    text = _re.sub(r'\.{4,}', ' . . . ', text)
+    text = _re.sub(r'\.{3}', ' . ', text)
+
+    # ۵. لوله → مکث کوتاه
+    text = _re.sub(r'\|+', ' ، ', text)
+
+    # ۶. اسلش بین کلمات (نه در URL یا مسیر)
+    text = _re.sub(
+        r'(?<=[\u0600-\u06FF\w])\s*/\s*(?=[\u0600-\u06FF\w])',
+        ' ، ', text
+    )
+
+    # ۷. پاک‌سازی فاصله‌ها و علائم تکراری
+    text = _re.sub(r'\s+', ' ', text)
+    text = _re.sub(r'\s+([،؛.!?])', r'\1', text)
+    text = _re.sub(r'([،؛.!?])(?=[^\s،؛.!?])', r'\1 ', text)
+    text = _re.sub(r'([،؛.!?])\s*[،؛.!?]+', r'\1', text)
+    text = _re.sub(r'^\s*[،؛.!?]+\s*', '', text)
+    text = _re.sub(r'\s*[،؛.!?]+\s*$', '', text)
+
+    return text.strip()
+
+
+# Wrap normalize_persian تا مکث‌ها بعد از نرمال‌سازی اعمال شوند
+if callable(globals().get('normalize_persian')):
+    _orig_normalize_persian = normalize_persian
+
+    def normalize_persian(text: str) -> str:
+        result = _orig_normalize_persian(text)
+        return apply_pauses(result)

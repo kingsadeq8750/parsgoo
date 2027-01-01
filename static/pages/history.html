@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تاریخچه | پارس‌گو</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  :root {
+    --primary:#818cf8; --primary-dark:#6366f1; --purple:#a78bfa;
+    --bg:#0a0f1e; --surface:#131a2e; --surface2:#1a2338;
+    --border:rgba(148,163,184,0.12); --text:#f8fafc; --muted:#94a3b8;
+    --success:#34d399; --error:#f87171;
+  }
+  body { font-family:'Vazirmatn',Tahoma,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; padding:24px 16px 60px; }
+  body::before {
+    content:''; position:fixed; top:-30%; right:-25%; width:550px; height:550px;
+    background:radial-gradient(circle, rgba(99,102,241,.28), transparent 70%);
+    pointer-events:none; z-index:0;
+  }
+  .container { max-width:520px; margin:0 auto; position:relative; z-index:1; }
+  .back { display:inline-flex; align-items:center; gap:6px; color:var(--primary); text-decoration:none; font-size:14px; font-weight:600; margin-bottom:16px; padding:8px 14px; background:var(--surface); border:1px solid var(--border); border-radius:10px; }
+  h1 { font-size:22px; font-weight:800; margin-bottom:6px; }
+  .subtitle { color:var(--muted); font-size:13px; margin-bottom:20px; }
+  .toolbar { display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; }
+  .toolbar button {
+    padding:8px 14px; background:var(--surface2); border:1px solid var(--border);
+    border-radius:10px; color:var(--muted); font-family:inherit; font-size:12px;
+    font-weight:600; cursor:pointer;
+  }
+  .toolbar button.active { background:rgba(99,102,241,.2); color:var(--primary); border-color:var(--primary); }
+  .toolbar .clear-btn { margin-right:auto; color:var(--error); border-color:rgba(248,113,113,.3); }
+  .item {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:14px; padding:14px; margin-bottom:10px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .item .icon {
+    width:40px; height:40px; border-radius:10px; background:var(--surface2);
+    display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0;
+  }
+  .item .content { flex:1; min-width:0; }
+  .item .text {
+    font-size:13px; font-weight:600; margin-bottom:4px;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+  .item .meta { font-size:11px; color:var(--muted); display:flex; gap:8px; flex-wrap:wrap; }
+  .item .meta span { display:inline-flex; align-items:center; gap:3px; }
+  .item .actions { display:flex; gap:6px; flex-shrink:0; }
+  .item .play-btn, .item .dl-btn {
+    width:36px; height:36px; border-radius:50%; border:none;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; font-size:14px; flex-shrink:0;
+  }
+  .item .play-btn { background:var(--primary-dark); color:#fff; }
+  .item .dl-btn { background:var(--surface2); color:var(--muted); border:1px solid var(--border); text-decoration:none; }
+  .item .del-btn {
+    width:36px; height:36px; border-radius:50%; border:none;
+    background:rgba(248,113,113,.15); color:var(--error); cursor:pointer; font-size:14px;
+  }
+  .item.playing { border-color:var(--success); }
+  .item.playing .play-btn { background:var(--success); }
+  .empty { text-align:center; padding:50px 20px; color:var(--muted); font-size:13px; background:var(--surface); border-radius:14px; border:1px dashed var(--border); }
+  .loading { text-align:center; padding:40px; color:var(--muted); }
+  .load-more { width:100%; padding:12px; background:var(--surface2); border:1px solid var(--border); border-radius:12px; color:var(--primary); font-family:inherit; font-size:13px; font-weight:600; cursor:pointer; margin-top:10px; }
+  .stats { display:flex; gap:8px; margin-bottom:16px; }
+  .stat { flex:1; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:12px; text-align:center; }
+  .stat .val { font-size:20px; font-weight:800; color:var(--purple); }
+  .stat .lbl { font-size:11px; color:var(--muted); margin-top:2px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <a href="/account" class="back">→ حساب من</a>
+  <h1>📜 تاریخچه</h1>
+  <p class="subtitle">همه صداهایی که تولید کردی، در همه دستگاه‌ها</p>
+
+  <div class="stats" id="stats" style="display:none">
+    <div class="stat"><div class="val" id="totalCount">۰</div><div class="lbl">کل</div></div>
+    <div class="stat"><div class="val" id="todayCount">۰</div><div class="lbl">امروز</div></div>
+    <div class="stat"><div class="val" id="totalChars">۰</div><div class="lbl">کاراکتر</div></div>
+  </div>
+
+  <div class="toolbar">
+    <button data-filter="all" class="active" onclick="setFilter('all')">همه</button>
+    <button data-filter="today" onclick="setFilter('today')">امروز</button>
+    <button data-filter="week" onclick="setFilter('week')">این هفته</button>
+    <button class="clear-btn" onclick="doClearAll()">🗑 پاک کردن همه</button>
+  </div>
+
+  <div id="list" class="loading">در حال بارگذاری...</div>
+  <button class="load-more" id="loadMoreBtn" style="display:none" onclick="loadMore()">بارگذاری بیشتر</button>
+</div>
+
+<script>
+const faDigits = ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'];
+const toFa = n => String(n).replace(/\d/g, d => faDigits[d]);
+const fmtNum = n => toFa(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','));
+
+function getToken() { return localStorage.getItem('parsgoo_token'); }
+
+let allItems = [];
+let currentFilter = 'all';
+let offset = 0;
+const LIMIT = 30;
+let playingId = null;
+const audioPlayer = new Audio();
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function timeAgo(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const diff = (Date.now() - d) / 1000;
+  if (diff < 60) return 'همین حالا';
+  if (diff < 3600) return toFa(Math.floor(diff / 60)) + ' دقیقه پیش';
+  if (diff < 86400) return toFa(Math.floor(diff / 3600)) + ' ساعت پیش';
+  if (diff < 86400 * 7) return toFa(Math.floor(diff / 86400)) + ' روز پیش';
+  return d.toLocaleDateString('fa-IR');
+}
+
+async function loadHistory(reset = false) {
+  const token = getToken();
+  if (!token) { window.location.href = '/'; return; }
+  if (reset) { allItems = []; offset = 0; }
+
+  try {
+    const res = await fetch('/api/history?limit=' + LIMIT + '&offset=' + offset, {
+      headers: {'Authorization': 'Bearer ' + token}
+    });
+    if (!res.ok) { document.getElementById('list').innerHTML = '<div class="empty">خطا در بارگذاری</div>'; return; }
+    const data = await res.json();
+    allItems = reset ? data.items : allItems.concat(data.items);
+    offset += data.items.length;
+
+    document.getElementById('loadMoreBtn').style.display = (offset < data.total) ? 'block' : 'none';
+    document.getElementById('stats').style.display = 'flex';
+    document.getElementById('totalCount').textContent = fmtNum(data.total);
+    document.getElementById('totalChars').textContent = fmtNum(allItems.reduce((s, x) => s + x.text_length, 0));
+
+    const today = new Date().toDateString();
+    document.getElementById('todayCount').textContent = fmtNum(
+      allItems.filter(x => new Date(x.created_at).toDateString() === today).length
+    );
+
+    render();
+  } catch(e) {
+    document.getElementById('list').innerHTML = '<div class="empty">خطا در ارتباط با سرور</div>';
+  }
+}
+
+function setFilter(f) {
+  currentFilter = f;
+  document.querySelectorAll('.toolbar button[data-filter]').forEach(b => {
+    b.classList.toggle('active', b.dataset.filter === f);
+  });
+  render();
+}
+
+function filterItems(items) {
+  const now = new Date();
+  const today = now.toDateString();
+  const weekAgo = new Date(now.getTime() - 7 * 24 * 3600 * 1000);
+  if (currentFilter === 'today') return items.filter(x => new Date(x.created_at).toDateString() === today);
+  if (currentFilter === 'week') return items.filter(x => new Date(x.created_at) >= weekAgo);
+  return items;
+}
+
+function render() {
+  const list = document.getElementById('list');
+  const filtered = filterItems(allItems);
+  if (!filtered.length) {
+    list.innerHTML = '<div class="empty">' + (allItems.length ? 'در این بازه چیزی نیست' : 'هنوز صدایی تولید نکردی') + '</div>';
+    return;
+  }
+  list.innerHTML = '';
+  filtered.forEach(item => {
+    const voiceIcon = item.voice === 'male' ? '🧑‍🎤' : '👩‍🎤';
+    const div = document.createElement('div');
+    div.className = 'item';
+    div.dataset.id = item.id;
+    div.innerHTML =
+      '<div class="icon">' + voiceIcon + '</div>' +
+      '<div class="content">' +
+        '<div class="text">' + escapeHtml(item.text_preview) + '</div>' +
+        '<div class="meta">' +
+          '<span>⏱ ' + toFa(Math.round(item.duration)) + ' ثانیه</span>' +
+          '<span>⚡ ' + toFa(item.speed) + '×</span>' +
+          (item.pitch !== 0 ? '<span>🎵 ' + (item.pitch > 0 ? '+' : '') + toFa(item.pitch) + '٪</span>' : '') +
+          '<span>🕐 ' + timeAgo(item.created_at) + '</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="actions">' +
+        '<button class="play-btn" onclick="playItem(' + item.id + ', this)">▶</button>' +
+        '<a class="dl-btn" href="' + item.audio_url + '" download title="دانلود">⬇</a>' +
+        '<button class="del-btn" onclick="deleteItem(' + item.id + ')" title="حذف">×</button>' +
+      '</div>';
+    list.appendChild(div);
+  });
+}
+
+function playItem(id, btn) {
+  const item = allItems.find(x => x.id === id);
+  if (!item) return;
+  const itemDiv = btn.closest('.item');
+
+  if (playingId === id && !audioPlayer.paused) {
+    audioPlayer.pause();
+    itemDiv.classList.remove('playing');
+    btn.textContent = '▶';
+    playingId = null;
+    return;
+  }
+
+  document.querySelectorAll('.item.playing').forEach(el => {
+    el.classList.remove('playing');
+    const b = el.querySelector('.play-btn');
+    if (b) b.textContent = '▶';
+  });
+
+  audioPlayer.src = item.audio_url + '?t=' + Date.now();
+  audioPlayer.play().catch(e => {
+    btn.textContent = '⚠';
+    setTimeout(() => btn.textContent = '▶', 2000);
+  });
+  itemDiv.classList.add('playing');
+  btn.textContent = '⏸';
+  playingId = id;
+
+  audioPlayer.onended = () => {
+    itemDiv.classList.remove('playing');
+    btn.textContent = '▶';
+    playingId = null;
+  };
+}
+
+async function deleteItem(id) {
+  if (!confirm('این آیتم از تاریخچه حذف شود؟')) return;
+  try {
+    const res = await fetch('/api/history/' + id, {
+      method: 'DELETE',
+      headers: {'Authorization': 'Bearer ' + getToken()}
+    });
+    if (res.ok) {
+      allItems = allItems.filter(x => x.id !== id);
+      render();
+    }
+  } catch(e) {}
+}
+
+async function doClearAll() {
+  if (!confirm('همه تاریخچه پاک شود؟ این عمل برگشت‌پذیر نیست.')) return;
+  try {
+    const res = await fetch('/api/history', {
+      method: 'DELETE',
+      headers: {'Authorization': 'Bearer ' + getToken()}
+    });
+    if (res.ok) {
+      allItems = [];
+      document.getElementById('totalCount').textContent = '۰';
+      document.getElementById('todayCount').textContent = '۰';
+      document.getElementById('totalChars').textContent = '۰';
+      render();
+    }
+  } catch(e) {}
+}
+
+function loadMore() { loadHistory(false); }
+
+loadHistory(true);
+</script>
+</body>
+</html>

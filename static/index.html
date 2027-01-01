@@ -534,6 +534,20 @@
       <span class="control-value" id="speedDisplay">۱.۰×</span>
     </div>
     <div class="slider-wrap">
+
+<div id="moodPresets" style="margin:10px 0 14px">
+  <div style="font-size:12px;color:#9ca3af;margin-bottom:6px">🎭 حالت گوینده:</div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap">
+    <button class="mood-btn" data-mood="normal"   style="padding:7px 12px;border-radius:8px;border:1px solid #4c1d95;background:#1e1b4b;color:#e5e7eb;font-family:inherit;font-size:12px;cursor:pointer">😐 معمولی</button>
+    <button class="mood-btn" data-mood="excited"  style="padding:7px 12px;border-radius:8px;border:1px solid #4c1d95;background:#1e1b4b;color:#e5e7eb;font-family:inherit;font-size:12px;cursor:pointer">🤩 هیجانی</button>
+    <button class="mood-btn" data-mood="cheerful" style="padding:7px 12px;border-radius:8px;border:1px solid #4c1d95;background:#1e1b4b;color:#e5e7eb;font-family:inherit;font-size:12px;cursor:pointer">😄 شاد</button>
+    <button class="mood-btn" data-mood="news"     style="padding:7px 12px;border-radius:8px;border:1px solid #4c1d95;background:#1e1b4b;color:#e5e7eb;font-family:inherit;font-size:12px;cursor:pointer">📰 خبری</button>
+    <button class="mood-btn" data-mood="calm"     style="padding:7px 12px;border-radius:8px;border:1px solid #4c1d95;background:#1e1b4b;color:#e5e7eb;font-family:inherit;font-size:12px;cursor:pointer">😌 آرام</button>
+    <button class="mood-btn" data-mood="sad"      style="padding:7px 12px;border-radius:8px;border:1px solid #4c1d95;background:#1e1b4b;color:#e5e7eb;font-family:inherit;font-size:12px;cursor:pointer">😢 غمگین</button>
+    <button class="mood-btn" data-mood="scary"    style="padding:7px 12px;border-radius:8px;border:1px solid #4c1d95;background:#1e1b4b;color:#e5e7eb;font-family:inherit;font-size:12px;cursor:pointer">👻 ترسناک</button>
+    <button class="mood-btn" data-mood="promo"    style="padding:7px 12px;border-radius:8px;border:1px solid #4c1d95;background:#1e1b4b;color:#e5e7eb;font-family:inherit;font-size:12px;cursor:pointer">📢 تبلیغاتی</button>
+  </div>
+</div>
       <input type="range" id="speed" min="0.5" max="2" step="0.1" value="1">
       <div class="slider-labels">
         <span>آهسته</span><span>طبیعی</span><span>سریع</span>
@@ -1282,6 +1296,8 @@ if ("serviceWorker" in navigator) {
       <div id="loginForm">
         <input id="loginEmail" type="email" placeholder="ایمیل" autocomplete="email">
         <input id="loginPassword" type="password" placeholder="رمز عبور" autocomplete="current-password">
+<div id="forgotWrap" style="text-align:center;margin-top:10px"><a href="#" id="forgotLink" style="color:#a78bfa;font-size:13px;text-decoration:none">رمز را فراموش کردی؟</a></div>
+
         <button class="primary" onclick="doLogin()">ورود</button>
         <p class="hint">حساب ندارید؟ <a href="#" onclick="event.preventDefault();showSignup()">ثبت‌نام کنید</a></p>
       </div>
@@ -1313,5 +1329,143 @@ if ("serviceWorker" in navigator) {
     </div>
   </div>
 </div>
+
+
+<!-- Forgot Password Modal -->
+<div id="forgotModal" style="display:none;position:fixed;inset:0;z-index:9999;
+     background:rgba(0,0,0,.7);align-items:center;justify-content:center;padding:20px">
+  <div style="background:#1e1b4b;border:1px solid #4c1d95;border-radius:16px;
+       padding:24px;max-width:400px;width:100%;color:#e5e7eb;
+       font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl">
+    <h3 style="margin:0 0 14px;color:#c4b5fd;text-align:center">بازیابی رمز عبور</h3>
+    <p style="color:#9ca3af;font-size:13px;margin:0 0 14px;text-align:center">
+      ایمیل حسابت رو وارد کن، لینک بازیابی برات می‌فرستیم.
+    </p>
+    <input type="email" id="forgotEmail" placeholder="ایمیل"
+      style="width:100%;box-sizing:border-box;padding:12px;margin-bottom:12px;
+             background:#0f172a;border:1px solid #4c1d95;border-radius:10px;
+             color:#e5e7eb;font-family:inherit;font-size:14px">
+    <div style="display:flex;gap:8px">
+      <button id="forgotSend" style="flex:1;padding:12px;border:none;border-radius:10px;
+        background:linear-gradient(135deg,#7c3aed,#3b82f6);color:#fff;
+        font-family:inherit;font-size:14px;font-weight:600;cursor:pointer">ارسال لینک</button>
+      <button id="forgotCancel" style="flex:1;padding:12px;border:1px solid #4c1d95;
+        border-radius:10px;background:transparent;color:#9ca3af;
+        font-family:inherit;font-size:14px;cursor:pointer">انصراف</button>
+    </div>
+    <div id="forgotMsg" style="margin-top:14px;font-size:13px;text-align:center;display:none"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const link = document.getElementById('forgotLink');
+  const modal = document.getElementById('forgotModal');
+  const emailInput = document.getElementById('forgotEmail');
+  const sendBtn = document.getElementById('forgotSend');
+  const cancelBtn = document.getElementById('forgotCancel');
+  const msgEl = document.getElementById('forgotMsg');
+  if (!link || !modal) return;
+
+  link.addEventListener('click', (e) => {
+    e.preventDefault();
+    modal.style.display = 'flex';
+    emailInput.value = '';
+    msgEl.style.display = 'none';
+    emailInput.focus();
+  });
+
+  cancelBtn.addEventListener('click', () => { modal.style.display = 'none'; });
+
+  sendBtn.addEventListener('click', async () => {
+    const email = emailInput.value.trim();
+    if (!email) return;
+    sendBtn.disabled = true;
+    msgEl.style.display = 'block';
+    msgEl.style.color = '#9ca3af';
+    msgEl.textContent = 'در حال ارسال...';
+    try {
+      const r = await fetch('/api/auth/forgot-password', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({email})
+      });
+      const d = await r.json().catch(()=>({}));
+      if (r.ok && d.ok) {
+        msgEl.style.color = '#6ee7b7';
+        msgEl.textContent = d.message || 'لینک بازیابی ارسال شد. صندوق ایمیلت رو چک کن.';
+      } else {
+        msgEl.style.color = '#fca5a5';
+        msgEl.textContent = d.detail || 'خطا در ارسال';
+        sendBtn.disabled = false;
+      }
+    } catch (err) {
+      msgEl.style.color = '#fca5a5';
+      msgEl.textContent = 'خطای شبکه';
+      sendBtn.disabled = false;
+    }
+  });
+})();
+</script>
+
+
+<script>
+(function(){
+  const MOODS = {
+    normal:   { speed: 1.00, pitch:   0 },
+    excited:  { speed: 1.35, pitch:  35 },
+    cheerful: { speed: 1.15, pitch:  25 },
+    news:     { speed: 1.05, pitch:  -5 },
+    calm:     { speed: 0.85, pitch: -15 },
+    sad:      { speed: 0.80, pitch: -30 },
+    scary:    { speed: 0.75, pitch: -40 },
+    promo:    { speed: 1.20, pitch:  20 },
+  };
+  const btns = document.querySelectorAll('.mood-btn');
+  if (!btns.length) return;
+
+  // پیدا کردن اسلایدرها با حدس‌های رایج
+  function findSlider(ids){
+    for (const id of ids){
+      const el = document.getElementById(id);
+      if (el) return el;
+    }
+    return null;
+  }
+  const ranges = document.querySelectorAll('input[type=range]');
+  const speedEl = findSlider(['speed','speedSlider','speedRange']) || ranges[0];
+  const pitchEl = findSlider(['pitch','pitchSlider','pitchRange']) || ranges[1];
+
+  function setValue(el, val){
+    if (!el) return;
+    el.value = val;
+    el.dispatchEvent(new Event('input', {bubbles:true}));
+    el.dispatchEvent(new Event('change', {bubbles:true}));
+  }
+
+  function activate(btn){
+    btns.forEach(b => {
+      b.style.background = '#1e1b4b';
+      b.style.color = '#e5e7eb';
+    });
+    btn.style.background = 'linear-gradient(135deg,#7c3aed,#3b82f6)';
+    btn.style.color = '#fff';
+  }
+
+  btns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const m = MOODS[btn.dataset.mood];
+      if (!m) return;
+      setValue(speedEl, m.speed);
+      setValue(pitchEl, m.pitch);
+      activate(btn);
+    });
+  });
+
+  // پیش‌فرض: معمولی
+  const def = document.querySelector('.mood-btn[data-mood="normal"]');
+  if (def) activate(def);
+})();
+</script>
+
 </body>
 </html>

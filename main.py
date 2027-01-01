@@ -4,6 +4,13 @@ import logging
 from datetime import date
 from fastapi.staticfiles import StaticFiles
 from fastapi import FastAPI, HTTPException, Request, Depends, Header
+from password_reset import (
+    create_reset_token,
+    consume_reset_token,
+    send_reset_email,
+)
+import re as _re_pwreset
+_EMAIL_RE_PWRESET = _re_pwreset.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
 from fastapi.responses import FileResponse, JSONResponse, Response, HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError
@@ -22,6 +29,7 @@ from billing import (
 from admin import router as admin_router
 from errors import ERRORS
 from db import init_db
+from history import ensure_history_table, add_history, get_history, delete_history_item, clear_history
 from api_keys import ensure_api_keys_table, create_api_key, list_api_keys, revoke_api_key, verify_api_key
 from auth import ensure_auth_schema, change_password, logout_all_sessions
 from auth import (
@@ -43,6 +51,84 @@ DAILY_QUOTA_ANON = int(os.getenv("DAILY_QUOTA_ANON", "200"))
 CORS_ORIGINS = os.getenv("CORS_ORIGINS", "*").split(",")
 
 limiter = Limiter(key_func=get_remote_address, default_limits=[RATE_LIMIT])
+
+RESET_PASSWORD_HTML = """<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تعیین رمز جدید — پارس‌گو</title>
+<style>
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+       background:linear-gradient(135deg,#1e1b4b,#0f172a);color:#e5e7eb;
+       font-family:Vazirmatn,Tahoma,sans-serif;padding:20px}
+  .card{background:rgba(30,27,75,.85);border:1px solid rgba(167,139,250,.35);
+        border-radius:18px;padding:32px;max-width:420px;width:100%;
+        box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  h1{margin:0 0 18px;font-size:22px;color:#c4b5fd;text-align:center}
+  input{width:100%;box-sizing:border-box;padding:12px 14px;margin:8px 0;
+        background:#0f172a;border:1px solid #4c1d95;border-radius:10px;
+        color:#e5e7eb;font-family:inherit;font-size:15px}
+  input:focus{outline:none;border-color:#a78bfa}
+  button{width:100%;padding:12px;margin-top:14px;border:none;border-radius:10px;
+         background:linear-gradient(135deg,#7c3aed,#3b82f6);color:#fff;
+         font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
+  button:disabled{opacity:.6;cursor:not-allowed}
+  .msg{margin-top:14px;padding:10px 12px;border-radius:8px;font-size:14px;display:none}
+  .msg.ok{background:rgba(16,185,129,.15);color:#6ee7b7;border:1px solid rgba(16,185,129,.4);display:block}
+  .msg.err{background:rgba(239,68,68,.15);color:#fca5a5;border:1px solid rgba(239,68,68,.4);display:block}
+  .hint{font-size:12px;color:#9ca3af;margin-top:10px;text-align:center}
+  a{color:#a78bfa}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>تعیین رمز جدید</h1>
+  <form id="f">
+    <input type="password" id="p1" placeholder="رمز جدید (حداقل ۸ کاراکتر)" minlength="8" required>
+    <input type="password" id="p2" placeholder="تکرار رمز جدید" minlength="8" required>
+    <button type="submit" id="btn">تغییر رمز</button>
+  </form>
+  <div class="msg" id="msg"></div>
+  <div class="hint">بعد از تغییر رمز، همه دستگاه‌ها از حساب خارج می‌شن.</div>
+</div>
+<script>
+const TOKEN = new URLSearchParams(location.search).get('token') || '';
+const f = document.getElementById('f');
+const msg = document.getElementById('msg');
+const btn = document.getElementById('btn');
+if (!TOKEN) { msg.className='msg err'; msg.textContent='توکن بازیابی یافت نشد.'; btn.disabled=true; }
+f.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const p1 = document.getElementById('p1').value;
+  const p2 = document.getElementById('p2').value;
+  if (p1 !== p2) { msg.className='msg err'; msg.textContent='رمزها یکسان نیستند.'; return; }
+  if (p1.length < 8) { msg.className='msg err'; msg.textContent='رمز باید حداقل ۸ کاراکتر باشد.'; return; }
+  btn.disabled = true; msg.className='msg'; msg.textContent='';
+  try {
+    const r = await fetch('/api/auth/reset-password', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({token: TOKEN, new_password: p1})
+    });
+    const d = await r.json().catch(()=>({}));
+    if (r.ok && d.ok) {
+      msg.className='msg ok';
+      msg.innerHTML = 'رمز با موفقیت تغییر کرد. <a href="/">ورود به پارس‌گو</a>';
+      f.style.display='none';
+    } else {
+      msg.className='msg err';
+      msg.textContent = d.detail || 'خطا در تغییر رمز';
+      btn.disabled = false;
+    }
+  } catch (err) {
+    msg.className='msg err'; msg.textContent='خطای شبکه';
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>"""
+
 
 app = FastAPI(title="ParsGoo API")
 app.include_router(admin_router)
@@ -114,6 +200,7 @@ def startup():
     ensure_billing_tables()
     ensure_auth_schema()
     ensure_api_keys_table()
+    ensure_history_table()
     try:
         init_db()
         logger.info("Database initialized")
@@ -458,3 +545,85 @@ def api_revoke_key(key_id: int, user=Depends(get_current_user)):
     if not revoke_api_key(user["id"], key_id):
         raise HTTPException(404, "کلید پیدا نشد")
     return {"ok": True}
+
+
+@app.get("/api/history")
+def api_get_history(limit: int = 50, offset: int = 0, user=Depends(get_current_user)):
+    if not user:
+        raise error_http("E5001")
+    if limit > 200:
+        limit = 200
+    if limit < 1:
+        limit = 50
+    return get_history(user["id"], limit=limit, offset=offset)
+
+
+@app.delete("/api/history/{item_id}")
+def api_delete_history(item_id: int, user=Depends(get_current_user)):
+    if not user:
+        raise error_http("E5001")
+    if not delete_history_item(user["id"], item_id):
+        raise HTTPException(404, "آیتم پیدا نشد")
+    return {"ok": True}
+
+
+@app.delete("/api/history")
+def api_clear_history(user=Depends(get_current_user)):
+    if not user:
+        raise error_http("E5001")
+    n = clear_history(user["id"])
+    return {"ok": True, "deleted": n}
+
+
+@app.get("/history", response_class=HTMLResponse)
+def history_page():
+    return FileResponse(os.path.join(BASE_DIR, "static", "pages", "history.html"), media_type="text/html")
+
+
+# ==================================================================
+# Password Reset Endpoints
+# ==================================================================
+from fastapi.responses import HTMLResponse as _HTMLResponse_PWRESET
+
+@app.post("/api/auth/forgot-password")
+def forgot_password_endpoint(body: dict):
+    email = (body.get("email") or "").strip().lower()
+    if not _EMAIL_RE_PWRESET.match(email):
+        raise HTTPException(400, "ایمیل نامعتبر است")
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute("SELECT id FROM users WHERE email = %s", (email,))
+        row = cur.fetchone()
+    if row:
+        try:
+            token = create_reset_token(row[0])
+            send_reset_email(email, token)
+        except Exception as e:
+            print(f"[forgot-password] err: {e}")
+    return {"ok": True, "message": "اگر این ایمیل ثبت شده باشد، لینک بازیابی ارسال شد."}
+
+@app.post("/api/auth/reset-password")
+def reset_password_endpoint(body: dict):
+    token = (body.get("token") or "").strip()
+    new_password = body.get("new_password") or ""
+    if not token:
+        raise HTTPException(400, "توکن نامعتبر است")
+    if len(new_password) < 8:
+        raise HTTPException(400, "رمز جدید باید حداقل ۸ کاراکتر باشد")
+    uid = consume_reset_token(token)
+    if not uid:
+        raise HTTPException(400, "لینک نامعتبر یا منقضی شده است")
+    pw_hash = bcrypt.hashpw(new_password.encode(), bcrypt.gensalt()).decode()
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute(
+            "UPDATE users SET password_hash = %s, "
+            "token_version = COALESCE(token_version, 0) + 1 WHERE id = %s",
+            (pw_hash, uid),
+        )
+        conn.commit()
+    return {"ok": True, "message": "رمز با موفقیت تغییر کرد"}
+
+@app.get("/reset-password", response_class=_HTMLResponse_PWRESET)
+def reset_password_page(token: str = ""):
+    safe_token = "".join(ch for ch in token if ch.isalnum() or ch in "-_")
+    return _HTMLResponse_PWRESET(RESET_PASSWORD_HTML.replace("{{TOKEN}}", safe_token))
+
