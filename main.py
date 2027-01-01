@@ -29,6 +29,7 @@ from billing import (
 from admin import router as admin_router
 from errors import ERRORS
 from db import init_db
+from pronunciations import ensure_pronunciations_table, list_pronunciations, list_public_pronunciations, add_pronunciation, delete_pronunciation, apply_pronunciations
 from history import ensure_history_table, add_history, get_history, delete_history_item, clear_history
 from api_keys import ensure_api_keys_table, create_api_key, list_api_keys, revoke_api_key, verify_api_key
 from auth import ensure_auth_schema, change_password, logout_all_sessions
@@ -201,6 +202,7 @@ def startup():
     ensure_auth_schema()
     ensure_api_keys_table()
     ensure_history_table()
+    ensure_pronunciations_table()
     try:
         init_db()
         logger.info("Database initialized")
@@ -302,6 +304,11 @@ class TTSRequest(BaseModel):
 @limiter.limit(RATE_LIMIT)
 def tts(request: Request, body: TTSRequest, user=Depends(get_current_user)):
     text = normalize_persian(body.text)
+    if user:
+        try:
+            text = apply_pronunciations(text, user["id"])
+        except Exception:
+            logger.exception("apply_pronunciations failed")
     if not text:
         raise error_http("E1001")
     chars = len(text)
@@ -627,3 +634,38 @@ def reset_password_page(token: str = ""):
     safe_token = "".join(ch for ch in token if ch.isalnum() or ch in "-_")
     return _HTMLResponse_PWRESET(RESET_PASSWORD_HTML.replace("{{TOKEN}}", safe_token))
 
+
+@app.get("/api/pronunciations/public")
+def api_pronunciations_public():
+    return {"items": list_public_pronunciations()}
+
+
+@app.get("/api/pronunciations")
+def api_pronunciations_list(user=Depends(get_current_user)):
+    if not user:
+        return {"items": list_public_pronunciations()}
+    return {"items": list_pronunciations(user["id"])}
+
+
+class PronIn(BaseModel):
+    word: str = Field(min_length=1, max_length=100)
+    replacement: str = Field(min_length=1, max_length=200)
+
+
+@app.post("/api/pronunciations")
+def api_pronunciations_add(body: PronIn, user=Depends(get_current_user)):
+    if not user:
+        raise error_http("E5001")
+    try:
+        return add_pronunciation(user["id"], body.word, body.replacement, is_public=False)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.delete("/api/pronunciations/{pron_id}")
+def api_pronunciations_delete(pron_id: int, user=Depends(get_current_user)):
+    if not user:
+        raise error_http("E5001")
+    if not delete_pronunciation(user["id"], pron_id):
+        raise HTTPException(404, "تلفظ پیدا نشد یا عمومی است")
+    return {"ok": True}

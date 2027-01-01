@@ -731,7 +731,21 @@
     { word: 'VPN', replace: 'وی پی ان' },
   ];
 
+  async function fetchPronRules() {
+    try {
+      const res = await fetch('/api/pronunciations', {
+        headers: getToken() ? {'Authorization': 'Bearer ' + getToken()} : {}
+      });
+      if (!res.ok) return [];
+      const data = await res.json();
+      return (data.items || []).filter(x => !x.is_public).map(x => ({
+        id: x.id, word: x.word, replace: x.replacement
+      }));
+    } catch(_) { return []; }
+  }
+
   function loadPronRules() {
+    // sync version — از کش خونده (بعد از render به‌روز می‌شه)
     try { return JSON.parse(localStorage.getItem(PRON_KEY) || '[]'); }
     catch(_) { return []; }
   }
@@ -762,18 +776,37 @@
         <span class="replace">${escapeHtml(rule.replace)}</span>
         <button class="del-btn" data-idx="${idx}" title="حذف">×</button>
       `;
-      div.querySelector('.del-btn').addEventListener('click', () => {
-        const r = loadPronRules();
-        r.splice(idx, 1);
-        savePronRules(r);
-        renderPron();
-        updatePronPreview();
+      div.querySelector('.del-btn').addEventListener('click', async () => {
+        const rule = rules[idx];
+        if (!getToken()) {
+          showToast('ابتدا وارد حساب شوید');
+          return;
+        }
+        if (rule.id) {
+          try {
+            await fetch('/api/pronunciations/' + rule.id, {
+              method: 'DELETE',
+              headers: {'Authorization': 'Bearer ' + getToken()}
+            });
+            await refreshPronFromServer();
+            showToast('تلفظ حذف شد');
+          } catch(e) {
+            showToast('خطا در حذف');
+          }
+        } else {
+          // fallback به localStorage
+          const r = loadPronRules();
+          r.splice(idx, 1);
+          savePronRules(r);
+          renderPron();
+          updatePronPreview();
+        }
       });
       pronList.appendChild(div);
     });
   }
 
-  function addPronRule() {
+  async function addPronRule() {
     const wordEl = document.getElementById('pronWord');
     const replaceEl = document.getElementById('pronReplace');
     const word = wordEl.value.trim();
@@ -782,15 +815,34 @@
       showToast('واژه و تلفظ را وارد کن');
       return;
     }
-    const rules = loadPronRules();
-    const filtered = rules.filter(r => r.word.toLowerCase() !== word.toLowerCase());
-    filtered.push({ word, replace });
-    savePronRules(filtered);
-    wordEl.value = '';
-    replaceEl.value = '';
+    if (!getToken()) {
+      showToast('برای ذخیره در سرور، ابتدا وارد حساب شوید');
+      return;
+    }
+    try {
+      const res = await fetch('/api/pronunciations', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken()},
+        body: JSON.stringify({word, replacement: replace})
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || 'خطا');
+      }
+      wordEl.value = '';
+      replaceEl.value = '';
+      await refreshPronFromServer();
+      showToast('تلفظ اضافه شد');
+    } catch(e) {
+      showToast('خطا: ' + e.message);
+    }
+  }
+
+  async function refreshPronFromServer() {
+    const rules = await fetchPronRules();
+    savePronRules(rules);
     renderPron();
     updatePronPreview();
-    showToast('تلفظ اضافه شد');
   }
 
   function loadDefaultPron() {
@@ -1194,6 +1246,7 @@ async function loadAccount() {
     document.getElementById('accUsed').textContent = toFa(d.used_today || 0);
     document.getElementById('accRemaining').textContent = d.quota === 0 ? 'نامحدود' : toFa(d.remaining || 0);
     loadMyPayments();
+    refreshPronFromServer();
   } catch(e) { console.error(e); }
 }
 

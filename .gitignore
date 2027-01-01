@@ -10,3 +10,5 @@ models/
 *.env
 .env.*
 docker-compose.yml.bak
+*.bak.*
+*.bak
